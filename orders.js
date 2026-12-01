@@ -5,6 +5,7 @@
   const TOKEN_KEY = 'medora_order_access_v1';
   let cart = (() => { try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { return []; } })();
   const money = n => Number(n || 0).toLocaleString('fa-IR') + ' تومان';
+  const statusLabel = s => ({pending:'در انتظار بررسی',reviewing:'در حال بررسی',approved:'تأیید شده',in_progress:'در حال انجام',completed:'تکمیل شده',cancelled:'لغو شده'})[s] || s || 'در انتظار بررسی';
   const safe = v => typeof esc === 'function' ? esc(v) : String(v ?? '');
   const saveCart = () => localStorage.setItem(CART_KEY, JSON.stringify(cart));
   const orderToken = () => localStorage.getItem(TOKEN_KEY) || '';
@@ -27,6 +28,23 @@
   window.closeOrderModal = id => { const el=document.getElementById(id); if(el) el.remove(); };
   window.openCart = () => renderCartModal();
   window.openMyOrders = () => renderMyOrders();
+
+  function ensureMobileOrderLinks() {
+    const menu=document.getElementById('mobileMenu');
+    if(!menu) return;
+    if(!menu.querySelector('[data-medora-my-orders]')) {
+      const ordersButton=document.createElement('button');
+      ordersButton.type='button'; ordersButton.dataset.medoraMyOrders='1';
+      ordersButton.textContent='سفارش‌های من'; ordersButton.addEventListener('click',()=>{menu.hidden=true;window.openMyOrders();});
+      menu.appendChild(ordersButton);
+    }
+    if(!menu.querySelector('[data-medora-cart]')) {
+      const cartButton=document.createElement('button');
+      cartButton.type='button'; cartButton.dataset.medoraCart='1';
+      cartButton.textContent='سبد خرید'; cartButton.addEventListener('click',()=>{menu.hidden=true;window.openCart();});
+      menu.appendChild(cartButton);
+    }
+  }
 
   function renderOrderControls(serviceId) {
     const s = services.find(x => String(x.id) === String(serviceId));
@@ -119,7 +137,7 @@
     const rows=(o.items||[]).map((it,i)=>`<tr><td>${i+1}</td><td>${safe(it.service_name)}<small>${safe(it.package_name)}</small><small>${safe(it.description||'')}</small></td><td>${Number(it.unit_price)>0?money(it.unit_price):'پس از بررسی'}</td></tr>`).join('');
     return `<div class="mo-invoice" id="moInvoice">
       <div class="mo-invoice-top"><div><div class="mo-invoice-brand">MEDORA</div><small>MEDIA TEAM</small></div><div class="mo-invoice-title"><h2>فاکتور ثبت سفارش</h2><b>${safe(o.invoice_no)}</b></div></div>
-      <div class="mo-invoice-meta"><div><span>تاریخ ثبت</span><b>${new Date(o.created_at||Date.now()).toLocaleString('fa-IR')}</b></div><div><span>وضعیت سفارش</span><b class="mo-status">${safe(o.status||'در انتظار بررسی')}</b></div></div>
+      <div class="mo-invoice-meta"><div><span>تاریخ ثبت</span><b>${new Date(o.created_at||Date.now()).toLocaleString('fa-IR')}</b></div><div><span>وضعیت سفارش</span><b class="mo-status">${safe(statusLabel(o.status))}</b></div></div>
       <div class="mo-customer"><div><span>نام مشتری</span><b>${safe(o.customer_name)}</b></div><div><span>شماره تماس</span><b dir="ltr">${safe(o.phone)}</b></div></div>
       <table class="mo-invoice-table"><thead><tr><th>ردیف</th><th>شرح خدمات و توضیحات</th><th>مبلغ برآوردی</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="mo-invoice-total"><span>جمع برآورد اولیه</span><b>${money(o.total)}</b></div>
@@ -149,7 +167,7 @@
       const {data,error}=await supabaseClient.rpc('medora_get_my_orders',{p_access_token:token});
       if(error)throw error;
       const list=Array.isArray(data)?data:[];
-      host.innerHTML=list.length?list.map((o,i)=>`<article class="mo-history-item"><div><b>${safe(o.invoice_no)}</b><span>${new Date(o.created_at).toLocaleString('fa-IR')} · ${safe(o.status)}</span></div><button class="btn btn-line" data-invoice="${i}">مشاهده فاکتور</button></article>`).join(''):'<p class="mo-empty">هنوز سفارشی برای این دسترسی پیدا نشد.</p>';
+      host.innerHTML=list.length?list.map((o,i)=>`<article class="mo-history-item"><div><b>${safe(o.invoice_no)}</b><span>${new Date(o.created_at).toLocaleString('fa-IR')} · ${safe(statusLabel(o.status))}</span></div><button class="btn btn-line" data-invoice="${i}">مشاهده فاکتور</button></article>`).join(''):'<p class="mo-empty">هنوز سفارشی برای این دسترسی پیدا نشد.</p>';
       host.querySelectorAll('[data-invoice]').forEach(b=>b.addEventListener('click',()=>showInvoice(list[Number(b.dataset.invoice)])));
     } catch(e) {host.innerHTML=`<p class="mo-empty">دریافت سفارش‌ها ممکن نشد: ${safe(e.message)}</p>`;}
   }
@@ -165,17 +183,17 @@
   async function loadAdminOrders() {
     const host=document.getElementById('moAdminOrdersList');if(!host||!currentUser||!supabaseClient)return;
     host.innerHTML='<p class="tiny">در حال دریافت سفارش‌ها…</p>';
-    const {data,error}=await supabaseClient.from('medora_orders').select('*').order('created_at',{ascending:false}).limit(100);
+    const {data,error}=await supabaseClient.from('orders').select('id,invoice_no,customer_name,phone,items,total,status,created_at').order('created_at',{ascending:false}).limit(100);
     if(error){host.innerHTML=`<p class="mo-admin-error">خطا در دریافت سفارش‌ها: ${safe(error.message)}</p>`;return;}
     if(!data?.length){host.innerHTML='<p class="mo-empty">هنوز سفارشی ثبت نشده است.</p>';return;}
     host.innerHTML=data.map(o=>`<article class="mo-admin-order">
       <div class="mo-admin-order-head"><div><b>${safe(o.invoice_no)}</b><span>${safe(o.customer_name)} · ${safe(o.phone)}</span><small>${new Date(o.created_at).toLocaleString('fa-IR')}</small></div><b>${money(o.total)}</b></div>
       <div class="mo-admin-items">${(o.items||[]).map(it=>`<div><b>${safe(it.service_name)} / ${safe(it.package_name)}</b><p>${safe(it.description||'بدون توضیحات')}</p></div>`).join('')}</div>
-      <div class="mo-admin-actions"><select id="moStatus-${safe(o.id)}"><option ${o.status==='در انتظار بررسی'?'selected':''}>در انتظار بررسی</option><option ${o.status==='در حال بررسی'?'selected':''}>در حال بررسی</option><option ${o.status==='تأیید شده'?'selected':''}>تأیید شده</option><option ${o.status==='تکمیل شده'?'selected':''}>تکمیل شده</option><option ${o.status==='رد شده'?'selected':''}>رد شده</option></select><button class="btn btn-gold" type="button" data-save-status="${safe(o.id)}">ذخیره وضعیت</button></div>
+      <div class="mo-admin-actions"><select id="moStatus-${safe(o.id)}"><option value="pending" ${o.status==='pending'?'selected':''}>در انتظار بررسی</option><option value="reviewing" ${o.status==='reviewing'?'selected':''}>در حال بررسی</option><option value="approved" ${o.status==='approved'?'selected':''}>تأیید شده</option><option value="in_progress" ${o.status==='in_progress'?'selected':''}>در حال انجام</option><option value="completed" ${o.status==='completed'?'selected':''}>تکمیل شده</option><option value="cancelled" ${o.status==='cancelled'?'selected':''}>لغو شده</option></select><button class="btn btn-gold" type="button" data-save-status="${safe(o.id)}">ذخیره وضعیت</button></div>
     </article>`).join('');
     host.querySelectorAll('[data-save-status]').forEach(b=>b.addEventListener('click',async()=>{
       const id=b.dataset.saveStatus,status=document.getElementById('moStatus-'+id).value;b.disabled=true;
-      const {error:updateError}=await supabaseClient.from('medora_orders').update({status,updated_at:new Date().toISOString()}).eq('id',id);
+      const {error:updateError}=await supabaseClient.rpc('medora_admin_update_order_status',{p_order_id:id,p_new_status:status});
       b.disabled=false;
       if(updateError)alert('به‌روزرسانی وضعیت انجام نشد: '+updateError.message);else{alert('وضعیت سفارش به‌روزرسانی شد.');loadAdminOrders();}
     }));
@@ -213,11 +231,15 @@
   if(typeof oldOpenService==='function')window.openService=async function(id){await oldOpenService(id);renderOrderControls(id);};
   const oldAdminLogin=window.adminLogin;
   if(typeof oldAdminLogin==='function')window.adminLogin=async function(){await oldAdminLogin();if(currentUser){addAdminOrdersUI();addEnamadAdminFields();await loadAdminOrders();}};
+  const oldRestoreSession=window.restoreSession;
+  if(typeof oldRestoreSession==='function')window.restoreSession=async function(){await oldRestoreSession();if(currentUser){addAdminOrdersUI();addEnamadAdminFields();await loadAdminOrders();}};
   renderCartButton();
+  ensureMobileOrderLinks();
   addAdminOrdersUI();
   addEnamadAdminFields();
   renderEnamad();
   if(typeof window.loadOnlineContent==='function')window.loadOnlineContent().catch(e=>console.warn(e));
   if(currentUser)loadAdminOrders();
+  if(typeof window.restoreSession==='function')window.restoreSession().catch(e=>console.warn(e));
   window.addEventListener('storage',e=>{if(e.key===CART_KEY){cart=JSON.parse(e.newValue||'[]');renderCartButton();}});
 })();
