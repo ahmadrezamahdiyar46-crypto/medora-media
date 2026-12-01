@@ -106,17 +106,94 @@ async function saveContact(){
 try{await saveSettingsOnline();persistLocal();applySite();alert('اطلاعات تماس آنلاین ذخیره شد.')}catch(e){alert('ذخیره آنلاین انجام نشد: '+e.message)}
 }
 function packageLines(value){return value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{const a=line.split('|');return{name:(a[0]||'پکیج').trim(),price:Number((a[1]||'0').replace(/[^\d]/g,''))}})}
+
 async function saveService(){
-if(!onlineReady()){alert('ابتدا اتصال Supabase را در config.js کامل کنید.');return}
-const id=$('s_id').value||null,name=$('s_name').value.trim();if(!name){alert('نام خدمت را وارد کنید.');return}
-const item={id,name,icon:$('s_icon').value||'✦',short:$('s_short').value,desc:$('s_desc').value,detail:$('s_detail').value,price:Number($('s_price').value||0),packages:packageLines($('s_packages').value),features:$('s_features').value.split('\n').map(x=>x.trim()).filter(Boolean),active:true};
-const row={name:item.name,icon:item.icon,short_description:item.short,description:item.desc,detail:item.detail,price:item.price,packages:item.packages,features:item.features,active:true,updated_at:new Date().toISOString()};
-if(id)row.id=id;
-const {data:savedService,error}=await supabaseClient.from('services').upsert(row,{onConflict:'id'}).select().single();if(error){alert('ذخیره خدمت ناموفق بود: '+error.message);return}
-item.id=savedService.id;
-const i=services.findIndex(x=>x.id===item.id);if(i>=0)services[i]=item;else services.push(item);
-persistLocal();renderServices();renderAdminLists();['s_id','s_name','s_icon','s_short','s_desc','s_detail','s_price','s_packages','s_features'].forEach(k=>$(k).value='');alert('خدمت در پایگاه داده آنلاین ذخیره شد.');
+  if(!onlineReady()){
+    alert('ابتدا اتصال Supabase را در config.js کامل کنید.');
+    return;
+  }
+
+  const oldId=$('s_id').value.trim();
+  const name=$('s_name').value.trim();
+
+  if(!name){
+    alert('نام خدمت را وارد کنید.');
+    return;
+  }
+
+  const item={
+    id:null,
+    name,
+    icon:$('s_icon').value||'✦',
+    short:$('s_short').value,
+    desc:$('s_desc').value,
+    detail:$('s_detail').value,
+    price:Number($('s_price').value||0),
+    packages:packageLines($('s_packages').value),
+    features:$('s_features').value.split('\n').map(x=>x.trim()).filter(Boolean),
+    active:true
+  };
+
+  const row={
+    name:item.name,
+    icon:item.icon,
+    short_description:item.short,
+    description:item.desc,
+    detail:item.detail,
+    price:item.price,
+    packages:item.packages,
+    features:item.features,
+    active:true,
+    updated_at:new Date().toISOString()
+  };
+
+  try{
+    let serviceId=null;
+
+    if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(oldId)){
+      serviceId=oldId;
+    }else{
+      const {data:existing,error:findError}=await supabaseClient
+        .from('services')
+        .select('id')
+        .eq('name',name)
+        .maybeSingle();
+
+      if(findError)throw findError;
+      if(existing)serviceId=existing.id;
+    }
+
+    if(serviceId)row.id=serviceId;
+
+    const {data:savedService,error}=await supabaseClient
+      .from('services')
+      .upsert(row,{onConflict:'id'})
+      .select()
+      .single();
+
+    if(error)throw error;
+
+    item.id=savedService.id;
+
+    const i=services.findIndex(x=>String(x.id)===String(oldId)||String(x.id)===String(item.id));
+
+    if(i>=0)services[i]=item;
+    else services.push(item);
+
+    persistLocal();
+    renderServices();
+    renderAdminLists();
+
+    ['s_id','s_name','s_icon','s_short','s_desc','s_detail','s_price','s_packages','s_features']
+      .forEach(k=>$(k).value='');
+
+    alert('خدمت با موفقیت در پایگاه داده آنلاین ذخیره شد.');
+
+  }catch(error){
+    alert('ذخیره خدمت ناموفق بود: '+error.message);
+  }
 }
+
 function editService(id){
 const s=services.find(x=>x.id===id);if(!s)return;
 $('s_id').value=s.id;$('s_name').value=s.name;$('s_icon').value=s.icon;$('s_short').value=s.short||'';$('s_desc').value=s.desc||'';$('s_detail').value=s.detail||'';$('s_price').value=s.price||0;$('s_packages').value=(s.packages||[]).map(p=>p.name+' | '+p.price).join('\n');$('s_features').value=(s.features||[]).join('\n');
