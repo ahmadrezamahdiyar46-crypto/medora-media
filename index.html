@@ -8,6 +8,62 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="orders.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* MEDORA compact dropdown menu */
+header { position: relative; }
+.medora-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: max(16px, calc((100% - 1200px) / 2));
+  z-index: 10050;
+  box-sizing: border-box;
+  width: 190px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: #111;
+  border: 1px solid rgba(212,175,55,.38);
+  border-radius: 13px;
+  box-shadow: 0 14px 36px rgba(0,0,0,.38);
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transform-origin: top left;
+  transition: opacity .2s ease, transform .2s ease, visibility .2s ease;
+}
+.medora-menu.is-closed {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-7px) scale(.97);
+}
+.medora-menu a,
+.medora-menu button {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #f5f5f5;
+  text-align: right;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+.medora-menu a:hover,
+.medora-menu button:hover {
+  background: rgba(212,175,55,.13);
+  color: #d4af37;
+}
+.menu-btn { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) {
+  .medora-menu { transition: none; }
+}
+</style>
 </head>
 <body>
 <div id="welcome"><div class="welcome-inner">
@@ -19,11 +75,14 @@
 <header><div class="wrap nav">
 <a href="#" class="brand" onclick="showHome();return false"><img src="logo-medora.png" alt="لوگوی مدورا"><span class="brand-text"><b>MEDORA</b><small>MEDIA TEAM</small></span></a>
 <nav class="navlinks"><a href="#services" onclick="showHome()">خدمات</a><a href="#portfolio" onclick="showHome()">نمونه‌کارها</a><a href="#contact" onclick="showHome()">تماس با ما</a></nav>
-<div class="nav-actions"><a class="btn btn-gold" href="#services">مشاهده خدمات</a><button class="menu-btn" onclick="document.getElementById('mobileMenu').hidden=!document.getElementById('mobileMenu').hidden">⋮</button></div>
-</div><div id="mobileMenu" hidden class="wrap medora-menu" style="padding:0 0 14px;gap:12px;flex-wrap:wrap">
-<a href="#services">خدمات</a><a href="#portfolio">نمونه‌کارها</a><a href="#contact">تماس با ما</a>
-<button type="button" onclick="openMyOrders()">سفارش‌های من</button>
-<button type="button" onclick="openCart()">سبد خرید</button>
+<div class="nav-actions"><a class="btn btn-gold" href="#services">مشاهده خدمات</a><button class="menu-btn" type="button" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobileMenu" onclick="toggleMedoraMenu()">⋮</button></div>
+</div>
+<div id="mobileMenu" class="wrap medora-menu is-closed" aria-hidden="true">
+<a href="#services" onclick="toggleMedoraMenu(false)">خدمات</a>
+<a href="#portfolio" onclick="toggleMedoraMenu(false)">نمونه‌کارها</a>
+<a href="#contact" onclick="toggleMedoraMenu(false)">تماس با ما</a>
+<button type="button" data-medora-my-orders onclick="toggleMedoraMenu(false);openMyOrders()">سفارش‌های من</button>
+<button type="button" data-medora-cart onclick="toggleMedoraMenu(false);openCart()">سبد خرید</button>
 </div></header>
 <main id="homeView">
 <section class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">MEDORA MEDIA TEAM</div><h1><span id="heroLine1" class="white">روایت شما،</span><br><span id="heroLine2">هنر ماست.</span></h1><p id="heroDesc">از ثبت لحظه‌های خاص تا ساخت هویت تصویری برندها؛ مدورا با تیمی خلاق و نگاه حرفه‌ای، ایده‌ها را به تصویر تبدیل می‌کند.</p><div class="hero-actions"><a class="btn btn-gold" href="#services">کشف خدمات مدورا</a><a class="btn btn-line" href="#contact">ارتباط با ما</a></div></div><div class="hero-logo"><img src="logo-medora.png" alt="لوگوی رسمی گروه رسانه‌ای مدورا"></div></div></section>
@@ -69,6 +128,32 @@
 </div>
 <div class="admin-panel" id="panel-themes"><h3>انتخاب قالب ظاهری سایت</h3><p class="tiny">قالب انتخاب‌شده برای همه بازدیدکنندگان ذخیره می‌شود.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-line" onclick="setTheme('luxury')">لوکس طلایی</button><button class="btn btn-line" onclick="setTheme('emerald')">زمردی</button><button class="btn btn-line" onclick="setTheme('turquoise')">فیروزه‌ای</button><button class="btn btn-line" onclick="setTheme('minimal')">مینیمال</button><button class="btn btn-line" onclick="setTheme('midnight')">نیمه‌شب</button><button class="btn btn-line" onclick="setTheme('violet')">بنفش</button></div></div>
 </div></div></div>
+<script>
+/* MEDORA menu: closed by default, compact animated dropdown */
+window.toggleMedoraMenu = function(force) {
+  const menu = document.getElementById('mobileMenu');
+  const button = document.querySelector('.menu-btn');
+  if (!menu || !button) return;
+  const shouldOpen = typeof force === 'boolean'
+    ? force
+    : menu.classList.contains('is-closed');
+  menu.classList.toggle('is-closed', !shouldOpen);
+  menu.setAttribute('aria-hidden', String(!shouldOpen));
+  button.setAttribute('aria-expanded', String(shouldOpen));
+  button.setAttribute('aria-label', shouldOpen ? 'بستن منو' : 'باز کردن منو');
+};
+document.addEventListener('click', function(event) {
+  const menu = document.getElementById('mobileMenu');
+  const button = document.querySelector('.menu-btn');
+  if (!menu || menu.classList.contains('is-closed')) return;
+  if (!menu.contains(event.target) && !button?.contains(event.target)) {
+    window.toggleMedoraMenu(false);
+  }
+});
+document.addEventListener('keydown', function(event) {
+  if (event.key === 'Escape') window.toggleMedoraMenu(false);
+});
+</script>
 <script src="config.js"></script>
 <script src="script.js"></script>
 <script src="orders.js"></script>
