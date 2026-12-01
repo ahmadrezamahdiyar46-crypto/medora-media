@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#090909">
 <title>مدورا | گروه رسانه‌ای مدورا</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="orders.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -18,8 +19,12 @@
 <header><div class="wrap nav">
 <a href="#" class="brand" onclick="showHome();return false"><img src="logo-medora.png" alt="لوگوی مدورا"><span class="brand-text"><b>MEDORA</b><small>MEDIA TEAM</small></span></a>
 <nav class="navlinks"><a href="#services" onclick="showHome()">خدمات</a><a href="#portfolio" onclick="showHome()">نمونه‌کارها</a><a href="#contact" onclick="showHome()">تماس با ما</a></nav>
-<div class="nav-actions"><a class="btn btn-gold" href="#services">مشاهده خدمات</a><button class="menu-btn" onclick="document.getElementById('mobileMenu').hidden=!document.getElementById('mobileMenu').hidden">☰</button></div>
-</div><div id="mobileMenu" hidden class="wrap" style="padding:0 0 14px;gap:18px;flex-wrap:wrap"><a href="#services">خدمات</a><a href="#portfolio">نمونه‌کارها</a><a href="#contact">تماس</a></div></header>
+<div class="nav-actions"><a class="btn btn-gold" href="#services">مشاهده خدمات</a><button class="menu-btn" onclick="document.getElementById('mobileMenu').hidden=!document.getElementById('mobileMenu').hidden">⋮</button></div>
+</div><div id="mobileMenu" hidden class="wrap medora-menu" style="padding:0 0 14px;gap:12px;flex-wrap:wrap">
+<a href="#services">خدمات</a><a href="#portfolio">نمونه‌کارها</a><a href="#contact">تماس با ما</a>
+<button type="button" onclick="openMyOrders()">سفارش‌های من</button>
+<button type="button" onclick="openCart()">سبد خرید</button>
+</div></header>
 <main id="homeView">
 <section class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">MEDORA MEDIA TEAM</div><h1><span id="heroLine1" class="white">روایت شما،</span><br><span id="heroLine2">هنر ماست.</span></h1><p id="heroDesc">از ثبت لحظه‌های خاص تا ساخت هویت تصویری برندها؛ مدورا با تیمی خلاق و نگاه حرفه‌ای، ایده‌ها را به تصویر تبدیل می‌کند.</p><div class="hero-actions"><a class="btn btn-gold" href="#services">کشف خدمات مدورا</a><a class="btn btn-line" href="#contact">ارتباط با ما</a></div></div><div class="hero-logo"><img src="logo-medora.png" alt="لوگوی رسمی گروه رسانه‌ای مدورا"></div></div></section>
 <section class="section" id="services"><div class="wrap"><div class="section-head"><div class="eyebrow">WHAT WE DO</div><h2 id="servicesTitle">خدمات تخصصی مدورا</h2><p id="servicesIntro">هر بخش را انتخاب کنید تا وارد صفحه اختصاصی نمونه‌کارها، توضیحات و تعرفه همان خدمت شوید.</p></div><div class="service-grid" id="serviceGrid"></div></div></section>
@@ -29,7 +34,9 @@
 <div class="contact-card"><h3>☎ <span id="phoneHeading">ارتباط با ما</span></h3><p id="phoneText" dir="ltr" style="text-align:right;font-size:25px;font-weight:900">09911945855</p><a id="waLink" class="btn btn-gold" href="https://wa.me/989911945855">واتساپ</a> <a id="tgLink" class="btn btn-line" href="https://t.me/">تلگرام</a><p class="tiny">برای تلگرام، آیدی عمومی مجموعه را می‌توان از پنل مدیریت تنظیم کرد.</p></div>
 </div></div></section></main>
 <section id="detailView"><div class="wrap"><div class="detail-top"><button class="btn btn-line" onclick="showHome()">← بازگشت به همه خدمات</button><span class="eyebrow">MEDORA / SERVICE</span></div><div id="detailContent"></div></div></section>
-<footer class="footer"><div class="wrap footer-row"><span id="footerCopy">© تمامی حقوق برای گروه رسانه‌ای مدورا محفوظ است.</span><b class="goldtxt">MEDORA MEDIA TEAM</b><span id="footerAddress">شیراز، سه‌راه آستانه، پاساژ بین‌الحرمین، بلوک A</span></div></footer>
+<footer class="footer"><div class="wrap footer-row"><span id="footerCopy">© تمامی حقوق برای گروه رسانه‌ای مدورا محفوظ است.</span><b class="goldtxt">MEDORA MEDIA TEAM</b><span id="footerAddress">شیراز، سه‌راه آستانه، پاساژ بین‌الحرمین، بلوک A</span>
+<div id="enamadSlot" class="enamad-slot" hidden aria-label="نماد اعتماد الکترونیکی"></div>
+</div></footer>
 <button class="admin-fab" onclick="openAdmin()">⚙ پنل مدیریت</button>
 <div class="modal" id="adminModal"><div class="dialog">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>پنل مدیریت مدورا</h2><button class="btn btn-line" onclick="closeModal('adminModal')">بستن ✕</button></div>
@@ -64,4 +71,5 @@
 </div></div></div>
 <script src="config.js"></script>
 <script src="script.js"></script>
+<script src="orders.js"></script>
 </body></html>

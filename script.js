@@ -64,8 +64,7 @@ $('detailView').style.display='none';$('homeView').style.display='block';
 if(!fromPopState && location.hash.startsWith('#service-'))history.replaceState({},'',location.pathname+location.search);
 setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),30)
 }
-function enterSite(){const welcome=$('welcome');if(!welcome)return;welcome.classList.add('welcome-hide');setTimeout(()=>{welcome.style.display='none';},1000)}
-window.enterSite=enterSite;
+function enterSite(){$('welcome').classList.add('welcome-hide');setTimeout(()=>$('welcome').style.display='none',1000)}
 function openAdmin(){$('adminModal').classList.add('show')}
 function closeModal(id){$(id).classList.remove('show')}
 function tab(name,btn){document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));$('panel-'+name).classList.add('active')}
@@ -135,7 +134,6 @@ async function saveService(){
 
   const row={
     title:item.name,
-    name:item.name,
     icon:item.icon,
     short_description:item.short,
     description:item.desc,
@@ -143,7 +141,7 @@ async function saveService(){
     price:item.price,
     packages:item.packages,
     features:item.features,
-    active:true,
+    is_active:true,
     updated_at:new Date().toISOString()
   };
 
@@ -157,7 +155,7 @@ async function saveService(){
       const {data:existing,error:findError}=await supabaseClient
         .from('services')
         .select('id')
-        .eq('name',name)
+        .eq('title',name)
         .maybeSingle();
 
       if(findError)throw findError;
@@ -235,11 +233,11 @@ async function loadOnlineContent(){
 if(!onlineReady())return;
 const [settingsRes,servicesRes,worksRes]=await Promise.all([
 supabaseClient.from('site_settings').select('content').eq('id',1).maybeSingle(),
-supabaseClient.from('services').select('*').eq('active',true),
+supabaseClient.from('services').select('*').eq('is_active',true),
 supabaseClient.from('portfolio').select('*').order('created_at',{ascending:false}).limit(50)
 ]);
 if(settingsRes.error)console.warn(settingsRes.error);else if(settingsRes.data?.content){site={...DEFAULT_SITE,...settingsRes.data.content};applySite()}
-if(servicesRes.error)console.warn(servicesRes.error);else if(servicesRes.data?.length){services=servicesRes.data.map(r=>({id:r.id,name:r.name||r.title,icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.active}));renderServices()}
+if(servicesRes.error)console.warn(servicesRes.error);else if(servicesRes.data?.length){services=servicesRes.data.map(r=>({id:r.id,name:r.title,icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.is_active}));renderServices()}
 if(worksRes.error)console.warn(worksRes.error);else if(worksRes.data){works=worksRes.data.map(r=>({id:r.id,title:r.title,desc:r.description||'',image:r.media_url||'',type:r.media_type||'image',service:r.service_id}));renderWorks()}
 persistLocal();renderAdminListsIfVisible();
 }
@@ -247,8 +245,8 @@ function renderAdminListsIfVisible(){if(currentUser)renderAdminLists()}
 async function seedServicesIfEmpty(){
 if(!onlineReady())return;
 const {data,error}=await supabaseClient.from('services').select('id').limit(1);if(error||data?.length)return;
-const rows=DEFAULT_SERVICES.map(s=>({title:s.name,name:s.name,icon:s.icon,short_description:s.short,description:s.desc,detail:s.detail,price:s.price,packages:s.packages,features:s.features,active:true}));
-const {data:insertedServices,error:insertError}=await supabaseClient.from('services').insert(rows).select();if(!insertError&&insertedServices){services=insertedServices.map(r=>({id:r.id,name:r.name||r.title,icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.active}));persistLocal();renderServices();renderAdminLists()}
+const rows=DEFAULT_SERVICES.map(s=>({title:s.name,icon:s.icon,short_description:s.short,description:s.desc,detail:s.detail,price:s.price,packages:s.packages,features:s.features,is_active:true}));
+const {data:insertedServices,error:insertError}=await supabaseClient.from('services').insert(rows).select();if(!insertError&&insertedServices){services=insertedServices.map(r=>({id:r.id,name:r.title,icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.is_active}));persistLocal();renderServices();renderAdminLists()}
 }
 applySite();applyAnimationSettings();renderServices();renderWorks();loadOnlineContent().catch(e=>console.warn(e));restoreSession().catch(e=>console.warn(e));
 
@@ -303,4 +301,4 @@ async function saveAnimationSettings(){
 window.addEventListener('popstate',()=>{
   if($('detailView') && $('detailView').style.display==='block')showHome(true);
 });
-document.addEventListener('DOMContentLoaded',()=>{applyAnimationSettings();const welcomeButton=[...document.querySelectorAll('#welcome button')].find(b=>b.textContent.includes('ورود به دنیای مدورا'));if(welcomeButton)welcomeButton.addEventListener('click',enterSite);});
+document.addEventListener('DOMContentLoaded',applyAnimationSettings);
