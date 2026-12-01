@@ -124,7 +124,7 @@
       if(error)throw error;
       if(!data?.access_token || !data?.invoice_no)throw new Error('پاسخ ثبت سفارش کامل دریافت نشد.');
       localStorage.setItem(TOKEN_KEY,data.access_token);
-      const invoice={invoice_no:data.invoice_no,created_at:data.created_at||new Date().toISOString(),customer_name:name,phone,items,total,status:'در انتظار بررسی'};
+      const invoice={invoice_no:data.invoice_no,created_at:data.created_at||new Date().toISOString(),customer_name:name,phone,items:data.items||[],total:Number(data.total||0),status:'pending'};
       cart=[];saveCart();renderCartButton();window.closeOrderModal('moCartModal');
       showInvoice(invoice);
     } catch(e) {
