@@ -235,8 +235,6 @@
   if(typeof oldRestoreSession==='function')window.restoreSession=async function(){await oldRestoreSession();if(currentUser){addAdminOrdersUI();addEnamadAdminFields();await loadAdminOrders();}};
   renderCartButton();
   ensureMobileOrderLinks();
-  addAdminOrdersUI();
-  addEnamadAdminFields();
   renderEnamad();
   if(typeof window.loadOnlineContent==='function')window.loadOnlineContent().catch(e=>console.warn(e));
   if(currentUser)loadAdminOrders();
