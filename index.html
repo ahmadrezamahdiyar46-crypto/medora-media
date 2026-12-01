@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<title>مدورا | گروه رسانه‌ای مدورا</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div id="welcome"><div class="welcome-inner">
+<img class="welcome-logo" src="logo-medora.png" alt="لوگوی اصلی مدورا">
+<div class="welcome-kicker">MEDORA MEDIA TEAM</div><h1 id="welcomeTitle">به مدورا خوش آمدید</h1>
+<p id="welcomeText">ممنونیم که ما را برای ثبت لحظه‌ها و ساخت تصویرهای ماندگار انتخاب کردید.</p>
+<button class="btn btn-gold" onclick="enterSite()">ورود به دنیای مدورا ←</button><div class="welcome-small">هنر روایت لحظه‌ها، با نگاه مدورا</div>
+</div></div>
+<header><div class="wrap nav">
+<a href="#" class="brand" onclick="showHome();return false"><img src="logo-medora.png" alt="لوگوی مدورا"><span class="brand-text"><b>MEDORA</b><small>MEDIA TEAM</small></span></a>
+<nav class="navlinks"><a href="#services" onclick="showHome()">خدمات</a><a href="#portfolio" onclick="showHome()">نمونه‌کارها</a><a href="#contact" onclick="showHome()">تماس با ما</a></nav>
+<div class="nav-actions"><a class="btn btn-gold" href="#services">مشاهده خدمات</a><button class="menu-btn" onclick="document.getElementById('mobileMenu').hidden=!document.getElementById('mobileMenu').hidden">☰</button></div>
+</div><div id="mobileMenu" hidden class="wrap" style="padding:0 0 14px;gap:18px;flex-wrap:wrap"><a href="#services">خدمات</a><a href="#portfolio">نمونه‌کارها</a><a href="#contact">تماس</a></div></header>
+<main id="homeView">
+<section class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">MEDORA MEDIA TEAM</div><h1><span id="heroLine1" class="white">روایت شما،</span><br><span id="heroLine2">هنر ماست.</span></h1><p id="heroDesc">از ثبت لحظه‌های خاص تا ساخت هویت تصویری برندها؛ مدورا با تیمی خلاق و نگاه حرفه‌ای، ایده‌ها را به تصویر تبدیل می‌کند.</p><div class="hero-actions"><a class="btn btn-gold" href="#services">کشف خدمات مدورا</a><a class="btn btn-line" href="#contact">ارتباط با ما</a></div></div><div class="hero-logo"><img src="logo-medora.png" alt="لوگوی رسمی گروه رسانه‌ای مدورا"></div></div></section>
+<section class="section" id="services"><div class="wrap"><div class="section-head"><div class="eyebrow">WHAT WE DO</div><h2 id="servicesTitle">خدمات تخصصی مدورا</h2><p id="servicesIntro">هر بخش را انتخاب کنید تا وارد صفحه اختصاصی نمونه‌کارها، توضیحات و تعرفه همان خدمت شوید.</p></div><div class="service-grid" id="serviceGrid"></div></div></section>
+<section class="section" id="portfolio"><div class="wrap"><div class="section-head"><div class="eyebrow">SELECTED WORKS</div><h2 id="portfolioTitle">نگاهی به دنیای مدورا</h2><p id="portfolioIntro">نمونه‌هایی از خدمات و نگاه خلاقانه تیم ما.</p></div><div class="portfolio-strip" id="portfolioStrip"></div></div></section>
+<section class="section" id="contact"><div class="wrap"><div class="section-head"><div class="eyebrow">CONTACT</div><h2 id="contactTitle">راه‌های ارتباطی</h2><p id="contactIntro">برای مشاوره و ثبت سفارش با ما در ارتباط باشید.</p></div><div class="contact-grid">
+<div class="contact-card"><h3>⌖ <span id="addressHeading">نشانی مدورا</span></h3><p id="addressText">شیراز، سه‌راه آستانه، پاساژ بین‌الحرمین، بلوک A</p><a id="mapLink" class="btn btn-line" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=شیراز">نمایش روی نقشه</a></div>
+<div class="contact-card"><h3>☎ <span id="phoneHeading">ارتباط با ما</span></h3><p id="phoneText" dir="ltr" style="text-align:right;font-size:25px;font-weight:900">09911945855</p><a id="waLink" class="btn btn-gold" href="https://wa.me/989911945855">واتساپ</a> <a id="tgLink" class="btn btn-line" href="https://t.me/">تلگرام</a><p class="tiny">برای تلگرام، آیدی عمومی مجموعه را می‌توان از پنل مدیریت تنظیم کرد.</p></div>
+</div></div></section></main>
+<section id="detailView"><div class="wrap"><div class="detail-top"><button class="btn btn-line" onclick="showHome()">← بازگشت به همه خدمات</button><span class="eyebrow">MEDORA / SERVICE</span></div><div id="detailContent"></div></div></section>
+<footer class="footer"><div class="wrap footer-row"><span id="footerCopy">© تمامی حقوق برای گروه رسانه‌ای مدورا محفوظ است.</span><b class="goldtxt">MEDORA MEDIA TEAM</b><span id="footerAddress">شیراز، سه‌راه آستانه، پاساژ بین‌الحرمین، بلوک A</span></div></footer>
+<button class="admin-fab" onclick="openAdmin()">⚙ پنل مدیریت</button>
+<div class="modal" id="adminModal"><div class="dialog">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>پنل مدیریت مدورا</h2><button class="btn btn-line" onclick="closeModal('adminModal')">بستن ✕</button></div>
+<div class="notice" id="adminNotice">ورود مدیر از طریق حساب امن Supabase انجام می‌شود. اطلاعات سایت و نمونه‌کارها پس از ذخیره در فضای آنلاین ثبت می‌شوند.</div>
+<div id="loginBox"><div class="field"><label>ایمیل مدیر</label><input id="adminEmail" type="email" value="ahmadrezamahdiyar46@gmail.com" readonly></div><div class="field"><label>رمز عبور حساب مدیر</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="رمز حساب Supabase"></div><button class="btn btn-gold" onclick="adminLogin()">ورود به مدیریت</button></div>
+<div id="adminArea" hidden>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="tiny" id="adminIdentity">مدیر وارد شده است</span><button class="btn btn-line" onclick="adminLogout()">خروج از حساب</button></div>
+<div class="admin-tabs"><button class="active" onclick="tab('site',this)">متن‌های سایت</button><button onclick="tab('services',this)">خدمات و قیمت‌ها</button><button onclick="tab('works',this)">نمونه‌کارها</button><button onclick="tab('contactAdmin',this)">تماس و نشانی</button><button onclick="tab('animations',this)">مدیریت انیمیشن‌ها</button><button onclick="tab('themes',this)">قالب و رنگ‌بندی</button></div>
+<div class="admin-panel active" id="panel-site"><h3>ویرایش متن‌های اصلی</h3>
+<div class="field"><label>عنوان صفحه خوش‌آمدگویی</label><input id="e_welcomeTitle"></div><div class="field"><label>متن خوش‌آمدگویی</label><textarea id="e_welcomeText"></textarea></div>
+<div class="field"><label>عنوان خط اول صفحه اصلی</label><input id="e_heroLine1"></div><div class="field"><label>عنوان خط دوم صفحه اصلی</label><input id="e_heroLine2"></div><div class="field"><label>متن معرفی صفحه اصلی</label><textarea id="e_heroDesc"></textarea></div>
+<div class="two"><div class="field"><label>عنوان بخش خدمات</label><input id="e_servicesTitle"></div><div class="field"><label>توضیح بخش خدمات</label><input id="e_servicesIntro"></div></div>
+<div class="two"><div class="field"><label>عنوان نمونه‌کارها</label><input id="e_portfolioTitle"></div><div class="field"><label>توضیح نمونه‌کارها</label><input id="e_portfolioIntro"></div></div>
+<div class="two"><div class="field"><label>عنوان تماس</label><input id="e_contactTitle"></div><div class="field"><label>توضیح تماس</label><input id="e_contactIntro"></div></div>
+<div class="field"><label>متن حقوق پایین سایت</label><input id="e_footerCopy"></div><button class="btn btn-gold" onclick="saveSiteText()">ذخیره همه متن‌ها</button></div>
+<div class="admin-panel" id="panel-contactAdmin"><h3>ویرایش اطلاعات تماس</h3><div class="field"><label>شماره تماس</label><input id="e_phone"></div><div class="field"><label>آدرس دفتر</label><textarea id="e_address"></textarea></div><div class="field"><label>لینک یا آیدی تلگرام</label><input id="e_telegram" placeholder="https://t.me/yourchannel"></div><div class="field"><label>لینک واتساپ (با کد کشور)</label><input id="e_whatsapp" placeholder="https://wa.me/989..."></div><div class="field"><label>عنوان بخش نشانی</label><input id="e_addressHeading"></div><div class="field"><label>عنوان بخش ارتباط</label><input id="e_phoneHeading"></div><button class="btn btn-gold" onclick="saveContact()">ذخیره اطلاعات تماس</button></div>
+<div class="admin-panel" id="panel-services"><h3>افزودن یا ویرایش خدمت</h3><input type="hidden" id="s_id">
+<div class="field"><label>نام خدمت</label><input id="s_name"></div><div class="two"><div class="field"><label>نماد / آیکون (ایموجی)</label><input id="s_icon" placeholder="📸"></div><div class="field"><label>عنوان کوتاه روی کارت</label><input id="s_short"></div></div>
+<div class="field"><label>توضیحات کوتاه</label><textarea id="s_desc"></textarea></div><div class="field"><label>توضیحات کامل صفحه اختصاصی</label><textarea id="s_detail"></textarea></div><div class="field"><label>قیمت پایه (تومان)</label><input id="s_price" type="number" min="0"></div>
+<div class="field"><label>تعرفه‌های بیشتر (هر خط: نام پکیج | قیمت)</label><textarea id="s_packages" placeholder="پکیج پایه | ۲۵۰۰۰۰۰&#10;پکیج ویژه | ۴۵۰۰۰۰۰"></textarea></div><div class="field"><label>ویژگی‌ها (هر خط یک مورد)</label><textarea id="s_features" placeholder="تحویل فایل باکیفیت&#10;هماهنگی پیش از اجرا"></textarea></div>
+<button class="btn btn-gold" onclick="saveService()">ذخیره خدمت</button><div id="adminServiceList"></div></div>
+<div class="admin-panel" id="panel-works"><h3>افزودن نمونه‌کار</h3><div class="field"><label>عنوان نمونه‌کار</label><input id="w_title"></div><div class="field"><label>توضیحات</label><textarea id="w_desc"></textarea></div><div class="field"><label>انتخاب عکس یا فیلم از گالری</label><input id="w_file" type="file" accept="image/*,video/*"></div><div class="field"><label>یا لینک مستقیم فایل</label><input id="w_image" type="url" placeholder="https://..."></div><div class="field"><label>مرتبط با کدام خدمت؟</label><select id="w_service"></select></div><button class="btn btn-gold" onclick="saveWork()">بارگذاری و افزودن نمونه‌کار</button><div id="adminWorkList"></div></div>
+<div class="admin-panel" id="panel-animations">
+<h3>مدیریت انیمیشن‌های سایت</h3>
+<p class="tiny">با این گزینه‌ها مدیر می‌تواند افکت‌های حرکتی سایت را برای همه بازدیدکنندگان کنترل کند.</p>
+<div class="field"><label><input id="animWelcome" type="checkbox" checked> انیمیشن صفحه خوش‌آمدگویی و ورود</label></div>
+<div class="field"><label><input id="animHover" type="checkbox" checked> افکت حرکتی کارت‌ها و دکمه‌ها</label></div>
+<div class="field"><label><input id="animScroll" type="checkbox" checked> نمایش تدریجی بخش‌ها هنگام اسکرول</label></div>
+<button class="btn btn-gold" onclick="saveAnimationSettings()">ذخیره تنظیمات انیمیشن</button>
+</div>
+<div class="admin-panel" id="panel-themes"><h3>انتخاب قالب ظاهری سایت</h3><p class="tiny">قالب انتخاب‌شده برای همه بازدیدکنندگان ذخیره می‌شود.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-line" onclick="setTheme('luxury')">لوکس طلایی</button><button class="btn btn-line" onclick="setTheme('emerald')">زمردی</button><button class="btn btn-line" onclick="setTheme('turquoise')">فیروزه‌ای</button><button class="btn btn-line" onclick="setTheme('minimal')">مینیمال</button><button class="btn btn-line" onclick="setTheme('midnight')">نیمه‌شب</button><button class="btn btn-line" onclick="setTheme('violet')">بنفش</button></div></div>
+</div></div></div>
+<script src="config.js"></script>
+<script src="script.js"></script>
+</body></html>
