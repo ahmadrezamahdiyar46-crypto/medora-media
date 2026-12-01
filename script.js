@@ -106,7 +106,6 @@ async function saveContact(){
 try{await saveSettingsOnline();persistLocal();applySite();alert('اطلاعات تماس آنلاین ذخیره شد.')}catch(e){alert('ذخیره آنلاین انجام نشد: '+e.message)}
 }
 function packageLines(value){return value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{const a=line.split('|');return{name:(a[0]||'پکیج').trim(),price:Number((a[1]||'0').replace(/[^\d]/g,''))}})}
-
 async function saveService(){
   if(!onlineReady()){
     alert('ابتدا اتصال Supabase را در config.js کامل کنید.');
@@ -115,7 +114,6 @@ async function saveService(){
 
   const oldId=$('s_id').value.trim();
   const name=$('s_name').value.trim();
-
   if(!name){
     alert('نام خدمت را وارد کنید.');
     return;
@@ -135,6 +133,7 @@ async function saveService(){
   };
 
   const row={
+    title:item.name,
     name:item.name,
     icon:item.icon,
     short_description:item.short,
@@ -149,8 +148,9 @@ async function saveService(){
 
   try{
     let serviceId=null;
+    const isUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(oldId);
 
-    if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(oldId)){
+    if(isUuid){
       serviceId=oldId;
     }else{
       const {data:existing,error:findError}=await supabaseClient
@@ -174,26 +174,21 @@ async function saveService(){
     if(error)throw error;
 
     item.id=savedService.id;
-
     const i=services.findIndex(x=>String(x.id)===String(oldId)||String(x.id)===String(item.id));
-
     if(i>=0)services[i]=item;
     else services.push(item);
 
     persistLocal();
     renderServices();
     renderAdminLists();
-
     ['s_id','s_name','s_icon','s_short','s_desc','s_detail','s_price','s_packages','s_features']
       .forEach(k=>$(k).value='');
 
     alert('خدمت با موفقیت در پایگاه داده آنلاین ذخیره شد.');
-
   }catch(error){
     alert('ذخیره خدمت ناموفق بود: '+error.message);
   }
 }
-
 function editService(id){
 const s=services.find(x=>x.id===id);if(!s)return;
 $('s_id').value=s.id;$('s_name').value=s.name;$('s_icon').value=s.icon;$('s_short').value=s.short||'';$('s_desc').value=s.desc||'';$('s_detail').value=s.detail||'';$('s_price').value=s.price||0;$('s_packages').value=(s.packages||[]).map(p=>p.name+' | '+p.price).join('\n');$('s_features').value=(s.features||[]).join('\n');
@@ -223,6 +218,7 @@ works.unshift({id:data.id,title:data.title,desc:data.description||'',image:data.
 persistLocal();renderWorks();renderAdminLists();['w_title','w_desc','w_image'].forEach(k=>$(k).value='');$('w_file').value='';alert('نمونه‌کار در فضای آنلاین ثبت شد.');
 }
 async function delWork(id){
+  async function delWork(id){
 if(!onlineReady()){alert('ابتدا اتصال Supabase را در config.js کامل کنید.');return}
 if(!confirm('این نمونه‌کار حذف شود؟'))return;
 const item=works.find(w=>String(w.id)===String(id));
