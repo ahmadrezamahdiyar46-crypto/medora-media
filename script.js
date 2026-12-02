@@ -32,6 +32,7 @@ let site={...DEFAULT_SITE,...safeParse(localStorage.getItem('medora_site_text'),
 let services=safeParse(localStorage.getItem('medora_services_v3'),DEFAULT_SERVICES);
 let works=safeParse(localStorage.getItem('medora_works_v3'),[]);
 let currentUser=null;
+const MEDORA_PRIMARY_ADMIN_EMAIL='ahmadrezamahdiyar74@gmail.com';
 function safeParse(raw,fallback){try{return raw?JSON.parse(raw):fallback}catch{return fallback}}
 function persistLocal(){localStorage.setItem('medora_site_text',JSON.stringify(site));localStorage.setItem('medora_services_v3',JSON.stringify(services));localStorage.setItem('medora_works_v3',JSON.stringify(works))}
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -67,7 +68,27 @@ setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),30)
 function enterSite(){$('welcome').classList.add('welcome-hide');setTimeout(()=>$('welcome').style.display='none',1000)}
 function openAdmin(){$('adminModal').classList.add('show')}
 function closeModal(id){$(id).classList.remove('show')}
-function tab(name,btn){document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));$('panel-'+name).classList.add('active');if(name==='access')loadAdminAccess()}
+function isMedoraPrimaryAdmin(){return String(currentUser?.email||'').toLowerCase()===MEDORA_PRIMARY_ADMIN_EMAIL}
+function updateAdminAccessVisibility(){
+  const button=$('adminAccessTab');
+  const panel=$('panel-access');
+  const allowed=!!currentUser&&isMedoraPrimaryAdmin();
+  if(button)button.style.display=allowed?'':'none';
+  if(panel&&!allowed)panel.classList.remove('active');
+}
+function tab(name,btn){
+  if(name==='access'&&!isMedoraPrimaryAdmin()){
+    alert('شما اجازه دسترسی به مدیریت مدیران را ندارید.');
+    return;
+  }
+  const target=$('panel-'+name);
+  if(!target||!btn)return;
+  document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));
+  target.classList.add('active');
+  if(name==='access')loadAdminAccess();
+}
 async function adminLogin(){
 if(!onlineReady()){alert('ابتدا کلید عمومی Supabase را در فایل config.js وارد کنید.');return}
 const email=$('adminEmail').value.trim(),password=$('adminPassword').value;
@@ -76,38 +97,56 @@ const {data,error}=await supabaseClient.auth.signInWithPassword({email,password}
 if(error){alert('ورود ناموفق بود. ایمیل و رمز حساب Supabase را بررسی کنید.');return}
 const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('role').eq('id',data.user.id).maybeSingle();
 if(profileError||profile?.role!=='admin'){await supabaseClient.auth.signOut();alert('این حساب در جدول profiles دسترسی مدیر ندارد.');return}
-currentUser=data.user;$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+email;
-await loadOnlineContent();fillAdmin();renderAdminLists();await seedServicesIfEmpty();await loadAdminAccess();
+currentUser=data.user;updateAdminAccessVisibility();$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+email;
+await loadOnlineContent();fillAdmin();renderAdminLists();await seedServicesIfEmpty();
+if(isMedoraPrimaryAdmin())await loadAdminAccess();
 }
-async function adminLogout(){if(onlineReady())await supabaseClient.auth.signOut();await supabaseClient.auth.signOut();currentUser=null;$('adminArea').hidden=true;$('loginBox').hidden=false;$('adminPassword').value='';}
+async function adminLogout(){
+  if(onlineReady())await supabaseClient.auth.signOut();
+  currentUser=null;
+  updateAdminAccessVisibility();
+  document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));
+  const siteTab=document.querySelector('.admin-tabs button');
+  if(siteTab)siteTab.classList.add('active');
+  if($('panel-site'))$('panel-site').classList.add('active');
+  $('adminArea').hidden=true;$('loginBox').hidden=false;$('adminPassword').value='';
+}
 async function restoreSession(){
 if(!onlineReady())return;
 const {data}=await supabaseClient.auth.getSession();if(!data.session)return;
 const user=data.session.user;
 const {data:profile}=await supabaseClient.from('profiles').select('role').eq('id',user.id).maybeSingle();
-if(profile?.role==='admin'){currentUser=user;$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+(user.email||'مدیر');fillAdmin();renderAdminLists();await loadAdminAccess()}
+if(profile?.role==='admin'){
+  currentUser=user;updateAdminAccessVisibility();
+  $('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+(user.email||'مدیر');
+  fillAdmin();renderAdminLists();
+  if(isMedoraPrimaryAdmin())await loadAdminAccess();
 }
-
-const MEDORA_PRIMARY_ADMIN_EMAIL='ahmadrezamahdiyar74@gmail.com';
-function isMedoraPrimaryAdmin(){return String(currentUser?.email||'').toLowerCase()===MEDORA_PRIMARY_ADMIN_EMAIL}
+}
 async function loadAdminAccess(){
   const list=$('adminAccessList'),notice=$('adminAccessNotice');
-  if(!list||!notice||!currentUser)return;
+  if(!list||!notice)return;
+  if(!currentUser||!isMedoraPrimaryAdmin()){
+    list.innerHTML='';
+    notice.textContent='شما اجازه مشاهده این بخش را ندارید.';
+    return;
+  }
   list.innerHTML='';notice.textContent='در حال دریافت فهرست مدیران...';
   const {data,error}=await supabaseClient.rpc('medora_list_admins');
   if(error){notice.textContent='دریافت فهرست انجام نشد: '+error.message;return}
   if(!data?.length){notice.textContent='هیچ حساب مدیری در فهرست پیدا نشد.';return}
-  notice.textContent=isMedoraPrimaryAdmin()?'شما مدیر اصلی هستید و می‌توانید دسترسی مدیران دیگر را لغو کنید.':'فهرست مدیران فعال؛ امکان لغو دسترسی فقط برای مدیر اصلی فعال است.';
+  notice.textContent='شما مدیر اصلی هستید و می‌توانید دسترسی مدیران دیگر را لغو کنید.';
   data.forEach(admin=>{
     const row=document.createElement('div');row.className='admin-item';
     const info=document.createElement('span');
     const email=document.createElement('b');email.textContent=admin.email||'ایمیل ثبت نشده';
     const detail=document.createElement('small');detail.textContent='شناسه: '+admin.user_id;
     info.append(email,document.createElement('br'),detail);row.appendChild(info);
-    if(isMedoraPrimaryAdmin() && String(admin.email||'').toLowerCase()!==MEDORA_PRIMARY_ADMIN_EMAIL){
+    if(String(admin.email||'').toLowerCase()!==MEDORA_PRIMARY_ADMIN_EMAIL){
       const button=document.createElement('button');button.type='button';button.className='btn btn-line';button.textContent='لغو دسترسی';
       button.addEventListener('click',()=>revokeAdminAccess(admin.user_id,admin.email));row.appendChild(button);
-    }else if(String(admin.email||'').toLowerCase()===MEDORA_PRIMARY_ADMIN_EMAIL){
+    }else{
       const label=document.createElement('span');label.className='tiny';label.textContent='مدیر اصلی';row.appendChild(label);
     }
     list.appendChild(row);
@@ -148,14 +187,12 @@ async function saveService(){
     alert('ابتدا اتصال Supabase را در config.js کامل کنید.');
     return;
   }
-
   const oldId=$('s_id').value.trim();
   const name=$('s_name').value.trim();
   if(!name){
     alert('نام خدمت را وارد کنید.');
     return;
   }
-
   const item={
     id:null,
     name,
@@ -168,7 +205,6 @@ async function saveService(){
     features:$('s_features').value.split('\n').map(x=>x.trim()).filter(Boolean),
     active:true
   };
-
   const row={
     name:item.name,
     icon:item.icon,
@@ -181,11 +217,9 @@ async function saveService(){
     active:true,
     updated_at:new Date().toISOString()
   };
-
   try{
     let serviceId=null;
     const isUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(oldId);
-
     if(isUuid){
       serviceId=oldId;
     }else{
@@ -194,32 +228,22 @@ async function saveService(){
         .select('id')
         .eq('name',name)
         .maybeSingle();
-
       if(findError)throw findError;
       if(existing)serviceId=existing.id;
     }
-
     if(serviceId)row.id=serviceId;
-
     const {data:savedService,error}=await supabaseClient
       .from('services')
       .upsert(row,{onConflict:'id'})
       .select()
       .single();
-
     if(error)throw error;
-
     item.id=savedService.id;
     const i=services.findIndex(x=>String(x.id)===String(oldId)||String(x.id)===String(item.id));
     if(i>=0)services[i]=item;
     else services.push(item);
-
-    persistLocal();
-    renderServices();
-    renderAdminLists();
-    ['s_id','s_name','s_icon','s_short','s_desc','s_detail','s_price','s_packages','s_features']
-      .forEach(k=>$(k).value='');
-
+    persistLocal();renderServices();renderAdminLists();
+    ['s_id','s_name','s_icon','s_short','s_desc','s_detail','s_price','s_packages','s_features'].forEach(k=>$(k).value='');
     alert('خدمت با موفقیت در پایگاه داده آنلاین ذخیره شد.');
   }catch(error){
     alert('ذخیره خدمت ناموفق بود: '+error.message);
@@ -312,7 +336,6 @@ function initScrollReveal(){
   if(window.medoraRevealObserver)window.medoraRevealObserver.disconnect();
   window.medoraRevealObserver=new IntersectionObserver(entries=>{
     entries.forEach(entry=>{
-      // Replay the reveal animation whenever an element enters the viewport.
       if(entry.isIntersecting){
         entry.target.classList.add('medora-visible');
       }else{
@@ -322,7 +345,6 @@ function initScrollReveal(){
   },{threshold:.12});
   targets.forEach(el=>{
     el.classList.add('medora-reveal');
-    // Observe every target continuously; do not unobserve after the first reveal.
     window.medoraRevealObserver.observe(el);
   });
 }
