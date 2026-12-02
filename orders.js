@@ -41,7 +41,7 @@
     if(!menu.querySelector('[data-medora-cart]')) {
       const cartButton=document.createElement('button');
       cartButton.type='button'; cartButton.dataset.medoraCart='1';
-      cartButton.textContent='سبد خرید'; cartButton.addEventListener('click',()=>{menu.hidden=true;window.openCart();});
+      cartButton.textContent='تکمیل سفارش'; cartButton.addEventListener('click',()=>{menu.hidden=true;window.openCart();});
       menu.appendChild(cartButton);
     }
   }
@@ -56,10 +56,10 @@
       : `<option value="base">تعرفه پایه — ${Number(s.price)>0?money(s.price):'پس از بررسی مدیر'}</option>`;
     const box = document.createElement('section');
     box.className = 'mo-add-order';
-    box.innerHTML = `<div class="mo-add-copy"><span class="eyebrow">START YOUR ORDER</span><h3>ثبت سفارش این خدمت</h3><p>پکیج موردنظر را انتخاب کنید و در سبد خرید، توضیحات اختصاصی خود را بنویسید.</p></div>
+    box.innerHTML = `<div class="mo-add-copy"><span class="eyebrow">START YOUR ORDER</span><h3>ثبت سفارش این خدمت</h3><p>پکیج موردنظر را انتخاب کنید و در بخش پروژه‌های من، توضیحات اختصاصی خود را بنویسید.</p></div>
       <div class="mo-add-controls">
         <label for="moPackage">انتخاب پکیج</label><select id="moPackage">${options}</select>
-        <button class="btn btn-gold" type="button" id="moAddBtn">افزودن به سبد خرید</button>
+        <button class="btn btn-gold" type="button" id="moAddBtn">افزودن به پروژه‌های من</button>
       </div>`;
     host.appendChild(box);
     box.querySelector('#moAddBtn').addEventListener('click', () => {
@@ -74,15 +74,15 @@
       });
       saveCart();
       renderCartButton();
-      box.querySelector('#moAddBtn').textContent='به سبد خرید اضافه شد ✓';
-      setTimeout(()=>{if(box.querySelector('#moAddBtn'))box.querySelector('#moAddBtn').textContent='افزودن به سبد خرید'},1600);
+      box.querySelector('#moAddBtn').textContent='به پروژه‌های من اضافه شد ✓';
+      setTimeout(()=>{if(box.querySelector('#moAddBtn'))box.querySelector('#moAddBtn').textContent='افزودن به پروژه‌های من'},1600);
     });
   }
 
   function renderCartButton() {
     let b=document.getElementById('moCartFloat');
     if(!b){b=document.createElement('button');b.id='moCartFloat';b.className='mo-cart-float';b.type='button';b.onclick=window.openCart;document.body.appendChild(b);}
-    b.innerHTML=`سبد خرید <span>${cart.length.toLocaleString('fa-IR')}</span>`;
+    b.innerHTML=`پروژه‌های من <span>${cart.length.toLocaleString('fa-IR')}</span>`;
   }
 
   function renderCartModal() {
@@ -90,12 +90,12 @@
       <div class="mo-item-title"><b>${safe(it.service_name)}</b><span>${safe(it.package_name)} · ${Number(it.unit_price)>0?money(it.unit_price):'قیمت پس از بررسی'}</span></div>
       <label>توضیحات و خواسته‌های شما برای این خدمت</label>
       <textarea data-desc="${i}" rows="3" placeholder="جزئیات پروژه، تاریخ مدنظر، سبک موردنظر و...">${safe(it.description)}</textarea>
-      <button class="mo-remove" type="button" data-remove="${i}">حذف از سبد</button>
+      <button class="mo-remove" type="button" data-remove="${i}">حذف خدمت</button>
     </article>`).join('');
     const total=cart.reduce((a,x)=>a+Number(x.unit_price||0),0);
-    getRoot().innerHTML=makeModal('moCartModal','سبد خرید',`
+    getRoot().innerHTML=makeModal('moCartModal','پروژه‌های من',`
       <div class="mo-body">
-      ${items || '<p class="mo-empty">سبد خرید شما خالی است. از بخش خدمات، یک خدمت یا پکیج انتخاب کنید.</p>'}
+      ${items || '<p class="mo-empty">فهرست پروژه‌های انتخابی شما خالی است. از بخش خدمات، یک خدمت یا پکیج انتخاب کنید.</p>'}
       ${cart.length?`<div class="mo-total"><span>جمع برآورد اولیه</span><b>${money(total)}</b></div><p class="mo-note">مبلغ‌های نمایش‌داده‌شده برآورد اولیه‌اند؛ مبلغ نهایی پس از بررسی و تأیید مدیر مشخص می‌شود.</p>
       <div class="mo-checkout"><h3>اطلاعات ثبت سفارش</h3>
       <label for="moCustomerName">نام و نام خانوادگی</label><input id="moCustomerName" autocomplete="name" maxlength="100" placeholder="نام کامل شما">
@@ -111,7 +111,7 @@
 
   async function submitOrder() {
     if(!window.supabase || !supabaseClient){alert('اتصال پایگاه داده برقرار نیست.');return;}
-    if(!cart.length){alert('سبد خرید خالی است.');return;}
+    if(!cart.length){alert('هنوز پروژه‌ای انتخاب نکرده‌اید.');return;}
     const name=document.getElementById('moCustomerName').value.trim();
     const phone=document.getElementById('moCustomerPhone').value.trim();
     if(name.length<3){alert('نام و نام خانوادگی را کامل وارد کنید.');return;}
@@ -124,7 +124,7 @@
       if(error)throw error;
       if(!data?.access_token || !data?.invoice_no)throw new Error('پاسخ ثبت سفارش کامل دریافت نشد.');
       localStorage.setItem(TOKEN_KEY,data.access_token);
-      const invoice={invoice_no:data.invoice_no,created_at:data.created_at||new Date().toISOString(),customer_name:name,phone,items:data.items||[],total:Number(data.total||0),status:'pending'};
+      const invoice={invoice_no:data.invoice_no,created_at:data.created_at||new Date().toISOString(),customer_name:name,phone,items,total,status:'در انتظار بررسی'};
       cart=[];saveCart();renderCartButton();window.closeOrderModal('moCartModal');
       showInvoice(invoice);
     } catch(e) {
@@ -183,11 +183,11 @@
   async function loadAdminOrders() {
     const host=document.getElementById('moAdminOrdersList');if(!host||!currentUser||!supabaseClient)return;
     host.innerHTML='<p class="tiny">در حال دریافت سفارش‌ها…</p>';
-    const {data,error}=await supabaseClient.from('orders').select('id,invoice_no,customer_name,phone,items,total,status,created_at').order('created_at',{ascending:false}).limit(100);
+    const {data,error}=await supabaseClient.from('orders').select('id,invoice_no,customer_name,phone,items,total,status,created_at,reserved_for').order('created_at',{ascending:false}).limit(100);
     if(error){host.innerHTML=`<p class="mo-admin-error">خطا در دریافت سفارش‌ها: ${safe(error.message)}</p>`;return;}
     if(!data?.length){host.innerHTML='<p class="mo-empty">هنوز سفارشی ثبت نشده است.</p>';return;}
     host.innerHTML=data.map(o=>`<article class="mo-admin-order">
-      <div class="mo-admin-order-head"><div><b>${safe(o.invoice_no)}</b><span>${safe(o.customer_name)} · ${safe(o.phone)}</span><small>${new Date(o.created_at).toLocaleString('fa-IR')}</small></div><b>${money(o.total)}</b></div>
+      <div class="mo-admin-order-head"><div><b>${safe(o.invoice_no)}</b><span>${safe(o.customer_name)} · ${safe(o.phone)}</span><small>${new Date(o.created_at).toLocaleString('fa-IR')} · ${o.reserved_for?'رزرو: '+new Date(o.reserved_for+'T12:00:00+03:30').toLocaleDateString('fa-IR-u-ca-persian'):'بدون تاریخ رزرو'}</small></div><b>${money(o.total)}</b></div>
       <div class="mo-admin-items">${(o.items||[]).map(it=>`<div><b>${safe(it.service_name)} / ${safe(it.package_name)}</b><p>${safe(it.description||'بدون توضیحات')}</p></div>`).join('')}</div>
       <div class="mo-admin-actions"><select id="moStatus-${safe(o.id)}"><option value="pending" ${o.status==='pending'?'selected':''}>در انتظار بررسی</option><option value="reviewing" ${o.status==='reviewing'?'selected':''}>در حال بررسی</option><option value="approved" ${o.status==='approved'?'selected':''}>تأیید شده</option><option value="in_progress" ${o.status==='in_progress'?'selected':''}>در حال انجام</option><option value="completed" ${o.status==='completed'?'selected':''}>تکمیل شده</option><option value="cancelled" ${o.status==='cancelled'?'selected':''}>لغو شده</option></select><button class="btn btn-gold" type="button" data-save-status="${safe(o.id)}">ذخیره وضعیت</button></div>
     </article>`).join('');
@@ -235,6 +235,8 @@
   if(typeof oldRestoreSession==='function')window.restoreSession=async function(){await oldRestoreSession();if(currentUser){addAdminOrdersUI();addEnamadAdminFields();await loadAdminOrders();}};
   renderCartButton();
   ensureMobileOrderLinks();
+  addAdminOrdersUI();
+  addEnamadAdminFields();
   renderEnamad();
   if(typeof window.loadOnlineContent==='function')window.loadOnlineContent().catch(e=>console.warn(e));
   if(currentUser)loadAdminOrders();

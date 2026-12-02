@@ -7,6 +7,7 @@
 <title>مدورا | گروه رسانه‌ای مدورا</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="orders.css">
+<link rel="stylesheet" href="customer-portal.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 /* MEDORA compact dropdown menu */
@@ -75,14 +76,16 @@ header { position: relative; }
 <header><div class="wrap nav">
 <a href="#" class="brand" onclick="showHome();return false"><img src="logo-medora.png" alt="لوگوی مدورا"><span class="brand-text"><b>MEDORA</b><small>MEDIA TEAM</small></span></a>
 <nav class="navlinks"><a href="#services" onclick="showHome()">خدمات</a><a href="#portfolio" onclick="showHome()">نمونه‌کارها</a><a href="#contact" onclick="showHome()">تماس با ما</a></nav>
-<div class="nav-actions"><a class="btn btn-gold" href="#services">مشاهده خدمات</a><button class="menu-btn" type="button" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobileMenu" onclick="toggleMedoraMenu()">⋮</button></div>
+<div class="nav-actions"><a class="btn btn-gold" href="#services">مشاهده خدمات</a><div id="medoraAccountArea" class="medora-account-area"></div><button class="menu-btn" type="button" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobileMenu" onclick="toggleMedoraMenu()">⋮</button></div>
 </div>
 <div id="mobileMenu" class="wrap medora-menu is-closed" aria-hidden="true">
 <a href="#services" onclick="toggleMedoraMenu(false)">خدمات</a>
 <a href="#portfolio" onclick="toggleMedoraMenu(false)">نمونه‌کارها</a>
 <a href="#contact" onclick="toggleMedoraMenu(false)">تماس با ما</a>
+<button type="button" data-medora-account-entry onclick="toggleMedoraMenu(false);openCustomerAccess()">ثبت‌نام / ورود</button>
+<button type="button" data-medora-notifications onclick="toggleMedoraMenu(false);openCustomerNotifications()">اطلاع‌رسانی</button>
 <button type="button" data-medora-my-orders onclick="toggleMedoraMenu(false);openMyOrders()">سفارش‌های من</button>
-<button type="button" data-medora-cart onclick="toggleMedoraMenu(false);openCart()">سبد خرید</button>
+<button type="button" data-medora-cart onclick="toggleMedoraMenu(false);openCart()">تکمیل سفارش</button>
 </div></header>
 <main id="homeView">
 <section class="hero"><div class="wrap hero-grid"><div><div class="eyebrow">MEDORA MEDIA TEAM</div><h1><span id="heroLine1" class="white">روایت شما،</span><br><span id="heroLine2">هنر ماست.</span></h1><p id="heroDesc">از ثبت لحظه‌های خاص تا ساخت هویت تصویری برندها؛ مدورا با تیمی خلاق و نگاه حرفه‌ای، ایده‌ها را به تصویر تبدیل می‌کند.</p><div class="hero-actions"><a class="btn btn-gold" href="#services">کشف خدمات مدورا</a><a class="btn btn-line" href="#contact">ارتباط با ما</a></div></div><div class="hero-logo"><img src="logo-medora.png" alt="لوگوی رسمی گروه رسانه‌ای مدورا"></div></div></section>
@@ -158,4 +161,5 @@ document.addEventListener('keydown', function(event) {
 <script src="config.js"></script>
 <script src="script.js"></script>
 <script src="orders.js"></script>
+<script src="customer-portal.js"></script>
 </body></html>

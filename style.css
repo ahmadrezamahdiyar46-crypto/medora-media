@@ -79,3 +79,25 @@ body[data-theme="charcoal-silver"] .work-tile{background:linear-gradient(135deg,
 .theme-charcoal-silver span{background:linear-gradient(135deg,#17191c 50%,#c2c9d1 50%)}
 .theme-minimal span{background:linear-gradient(135deg,#fff 50%,#343434 50%)}
 .theme-choice:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+/* MEDORA premium visual refresh: services, contact cards and form fields */
+.service-card{isolation:isolate;background:radial-gradient(circle at 92% 8%,color-mix(in srgb,var(--gold) 18%,transparent),transparent 34%),linear-gradient(145deg,var(--panel),#0b0b0b 82%);border:1px solid color-mix(in srgb,var(--gold) 34%,var(--line));border-radius:26px;padding:27px;box-shadow:0 12px 32px #0005;transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease}
+.service-card:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(135deg,#ffffff0c,transparent 42%)}
+.service-card:after{content:"";position:absolute;top:0;right:24px;width:62px;height:3px;border-radius:0 0 8px 8px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.85}
+.service-card:hover{transform:translateY(-8px);border-color:var(--gold);box-shadow:0 22px 48px #0008,0 0 0 1px color-mix(in srgb,var(--gold) 18%,transparent)}
+.service-icon{width:68px;height:68px;border-radius:22px;background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 25%,transparent),#ffffff08);border:1px solid color-mix(in srgb,var(--gold) 65%,transparent);box-shadow:inset 0 1px #ffffff22,0 8px 22px #0005;font-size:32px}
+.service-card h3{font-size:21px;letter-spacing:-.3px;margin:17px 0 7px}.service-card p{font-size:14px;line-height:2;color:var(--muted)}
+.service-bottom{padding-top:13px;border-top:1px solid color-mix(in srgb,var(--gold) 24%,transparent);font-size:13px}
+.contact-card{position:relative;isolation:isolate;overflow:hidden;min-height:210px;padding:29px;border:1px solid color-mix(in srgb,var(--gold) 38%,var(--line));border-radius:26px;background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--gold) 18%,transparent),transparent 42%),linear-gradient(145deg,var(--panel),#0b0b0b 90%);box-shadow:0 15px 38px #0005;transition:transform .25s,border-color .25s,box-shadow .25s}
+.contact-card:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(135deg,#ffffff0b,transparent 55%);pointer-events:none}
+.contact-card:hover{transform:translateY(-5px);border-color:var(--gold);box-shadow:0 22px 45px #0007}
+.contact-card h3{display:flex;align-items:center;gap:11px;font-size:19px;margin-bottom:17px}
+.contact-card h3:first-letter{font-size:23px}
+.contact-card p{font-size:15px;line-height:2.1;padding:13px 15px;margin:0 0 13px;border:1px solid color-mix(in srgb,var(--gold) 20%,transparent);border-radius:15px;background:#ffffff08;overflow-wrap:anywhere}
+.contact-card p[dir="ltr"]{font-size:clamp(20px,3vw,27px)!important;letter-spacing:1px;color:var(--gold2);text-align:center!important;font-variant-numeric:tabular-nums}
+.contact-card .btn{min-height:43px;border-radius:13px;padding:10px 17px;box-shadow:0 7px 18px #0003;transition:transform .2s,filter .2s}
+.contact-card .btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.field input,.field textarea,.field select{min-height:48px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gold) 25%,var(--line));background:linear-gradient(145deg,var(--panel2),#090909);padding:12px 15px;transition:border-color .2s,box-shadow .2s,background .2s}
+.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px color-mix(in srgb,var(--gold) 15%,transparent),0 8px 22px #0003}
+.field label{font-size:13px;color:var(--gold2);margin-bottom:7px}
+@media(max-width:560px){.service-card{padding:22px;border-radius:22px}.service-icon{width:60px;height:60px;border-radius:19px}.contact-card{padding:22px;border-radius:22px;min-height:unset}.contact-card p[dir="ltr"]{font-size:22px!important}}
