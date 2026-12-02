@@ -134,3 +134,41 @@ img, video, iframe { max-width:100%; }
   .hero-grid > div { min-width:0; }
   .hero h1, .hero p { overflow-wrap:anywhere; }
 }
+
+
+/* MEDORA responsive hotfix v2 — mobile-first containment */
+*, *::before, *::after { box-sizing: border-box; }
+html { width:100% !important; max-width:100% !important; overflow-x:hidden !important; }
+body { width:100% !important; max-width:100% !important; min-width:0 !important; margin:0; overflow-x:hidden !important; }
+#app, main, header, footer, section, .wrap { max-width:100% !important; min-width:0 !important; }
+.wrap { width: min(1160px, calc(100% - 32px)) !important; margin-left:auto !important; margin-right:auto !important; }
+.hero, .hero-grid, .hero-grid > div { min-width:0 !important; max-width:100% !important; }
+.hero-grid { width:100% !important; }
+.hero h1, .hero p, .eyebrow { max-width:100% !important; overflow-wrap:anywhere !important; word-break:normal !important; }
+.hero-logo, .hero-logo img { min-width:0 !important; max-width:100% !important; }
+img, video, iframe, canvas, svg { max-width:100%; }
+@media screen and (max-width: 700px) {
+  .wrap { width:calc(100% - 28px) !important; }
+  header { overflow:visible !important; }
+  .nav { width:100% !important; max-width:100% !important; padding:0 10px !important; gap:6px !important; }
+  .brand { min-width:0 !important; flex:1 1 auto !important; justify-content:flex-end !important; }
+  .brand img { width:54px !important; height:48px !important; flex:0 0 54px !important; }
+  .brand-text { min-width:0 !important; }
+  .brand-text b { font-size:clamp(12px, 3.6vw, 16px) !important; letter-spacing:1px !important; }
+  .brand-text small { font-size:7px !important; letter-spacing:1.5px !important; }
+  .nav-actions { flex:0 0 auto !important; gap:4px !important; }
+  .nav-actions > * { min-width:0 !important; }
+  .nav-actions .btn, .nav-actions button { padding:7px 8px !important; font-size:11px !important; }
+  .hero { padding:34px 0 30px !important; }
+  .hero-grid { display:flex !important; flex-direction:column !important; align-items:stretch !important; justify-content:center !important; gap:18px !important; text-align:center !important; }
+  .hero-grid > div:first-child { width:100% !important; flex:0 0 auto !important; text-align:center !important; }
+  .hero .eyebrow { text-align:center !important; font-size:11px !important; letter-spacing:1px !important; }
+  .hero h1 { width:100% !important; margin:10px auto !important; text-align:center !important; font-size:clamp(27px, 7.4vw, 36px) !important; line-height:1.55 !important; }
+  .hero p { width:100% !important; margin:10px auto 0 !important; text-align:center !important; font-size:14px !important; line-height:2 !important; }
+  .hero-actions { display:flex !important; flex-direction:column !important; align-items:stretch !important; justify-content:center !important; width:100% !important; gap:10px !important; margin:20px auto 0 !important; }
+  .hero-actions .btn { width:100% !important; max-width:360px !important; margin:0 auto !important; white-space:normal !important; }
+  .hero-logo { width:100% !important; max-width:230px !important; margin:0 auto !important; }
+  .hero-logo img { width:100% !important; height:170px !important; object-fit:contain !important; }
+  .section-head { width:100% !important; text-align:center !important; }
+  .service-grid, .portfolio-strip, .contact-grid { grid-template-columns: minmax(0,1fr) !important; }
+}
