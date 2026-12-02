@@ -102,73 +102,8 @@ body[data-theme="charcoal-silver"] .work-tile{background:linear-gradient(135deg,
 .field label{font-size:13px;color:var(--gold2);margin-bottom:7px}
 @media(max-width:560px){.service-card{padding:22px;border-radius:22px}.service-icon{width:60px;height:60px;border-radius:19px}.contact-card{padding:22px;border-radius:22px;min-height:unset}.contact-card p[dir="ltr"]{font-size:22px!important}}
 
-/* MEDORA mobile layout correction: prevent horizontal overflow and center the hero. */
-html, body { width:100%; max-width:100%; overflow-x:clip; }
-img, video, iframe { max-width:100%; }
-.wrap { width:min(1160px, calc(100% - 32px)); min-width:0; }
-.hero-grid > *, .hero-grid > div, .nav > *, .nav-actions > * { min-width:0; }
-@media (max-width: 560px) {
-  header { width:100%; }
-  .nav { width:calc(100% - 20px); min-height:68px; gap:7px; justify-content:space-between; }
-  .brand { flex:0 1 auto; gap:5px; min-width:0; }
-  .brand img { width:62px; height:48px; flex:0 0 62px; }
-  .brand-text b { font-size:14px; letter-spacing:1.5px; }
-  .brand-text small { font-size:7px; letter-spacing:2px; }
-  .nav-actions { flex:0 0 auto; gap:5px; min-width:0; }
-  .nav-actions .menu-btn { padding:7px 9px; }
-  .hero { padding:42px 0 38px; }
-  .hero-grid { display:flex; flex-direction:column; align-items:center; gap:22px; width:100%; text-align:center; }
-  .hero-grid > div:first-child { width:100%; max-width:100%; text-align:center; }
-  .hero .eyebrow { font-size:12px; letter-spacing:1.5px; }
-  .hero h1 { width:100%; max-width:100%; font-size:clamp(30px, 8.2vw, 39px); line-height:1.5; overflow-wrap:anywhere; margin:12px auto; }
-  .hero p { width:100%; max-width:100%; margin:12px auto 0; font-size:15px; line-height:2; overflow-wrap:anywhere; }
-  .hero-actions { width:100%; justify-content:center; align-items:center; gap:10px; }
-  .hero-actions .btn { max-width:100%; white-space:normal; text-align:center; padding:11px 14px; font-size:14px; }
-  .hero-logo { width:100%; max-width:270px; margin:0 auto; justify-content:center; }
-  .hero-logo img { display:block; width:100%; max-width:270px; height:190px; margin:auto; object-fit:contain; }
-  .section-head, .section-head h2, .section-head p { max-width:100%; overflow-wrap:anywhere; }
-  .portfolio-strip, .service-grid, .contact-grid { width:100%; }
-}
-@media (min-width:561px) and (max-width:850px) {
-  .hero-grid { gap:24px; }
-  .hero-grid > div { min-width:0; }
-  .hero h1, .hero p { overflow-wrap:anywhere; }
-}
 
-
-/* MEDORA responsive hotfix v2 — mobile-first containment */
-*, *::before, *::after { box-sizing: border-box; }
-html { width:100% !important; max-width:100% !important; overflow-x:hidden !important; }
-body { width:100% !important; max-width:100% !important; min-width:0 !important; margin:0; overflow-x:hidden !important; }
-#app, main, header, footer, section, .wrap { max-width:100% !important; min-width:0 !important; }
-.wrap { width: min(1160px, calc(100% - 32px)) !important; margin-left:auto !important; margin-right:auto !important; }
-.hero, .hero-grid, .hero-grid > div { min-width:0 !important; max-width:100% !important; }
-.hero-grid { width:100% !important; }
-.hero h1, .hero p, .eyebrow { max-width:100% !important; overflow-wrap:anywhere !important; word-break:normal !important; }
-.hero-logo, .hero-logo img { min-width:0 !important; max-width:100% !important; }
-img, video, iframe, canvas, svg { max-width:100%; }
-@media screen and (max-width: 700px) {
-  .wrap { width:calc(100% - 28px) !important; }
-  header { overflow:visible !important; }
-  .nav { width:100% !important; max-width:100% !important; padding:0 10px !important; gap:6px !important; }
-  .brand { min-width:0 !important; flex:1 1 auto !important; justify-content:flex-end !important; }
-  .brand img { width:54px !important; height:48px !important; flex:0 0 54px !important; }
-  .brand-text { min-width:0 !important; }
-  .brand-text b { font-size:clamp(12px, 3.6vw, 16px) !important; letter-spacing:1px !important; }
-  .brand-text small { font-size:7px !important; letter-spacing:1.5px !important; }
-  .nav-actions { flex:0 0 auto !important; gap:4px !important; }
-  .nav-actions > * { min-width:0 !important; }
-  .nav-actions .btn, .nav-actions button { padding:7px 8px !important; font-size:11px !important; }
-  .hero { padding:34px 0 30px !important; }
-  .hero-grid { display:flex !important; flex-direction:column !important; align-items:stretch !important; justify-content:center !important; gap:18px !important; text-align:center !important; }
-  .hero-grid > div:first-child { width:100% !important; flex:0 0 auto !important; text-align:center !important; }
-  .hero .eyebrow { text-align:center !important; font-size:11px !important; letter-spacing:1px !important; }
-  .hero h1 { width:100% !important; margin:10px auto !important; text-align:center !important; font-size:clamp(27px, 7.4vw, 36px) !important; line-height:1.55 !important; }
-  .hero p { width:100% !important; margin:10px auto 0 !important; text-align:center !important; font-size:14px !important; line-height:2 !important; }
-  .hero-actions { display:flex !important; flex-direction:column !important; align-items:stretch !important; justify-content:center !important; width:100% !important; gap:10px !important; margin:20px auto 0 !important; }
-  .hero-actions .btn { width:100% !important; max-width:360px !important; margin:0 auto !important; white-space:normal !important; }
-  .hero-logo { width:100% !important; max-width:230px !important; margin:0 auto !important; }
-  .hero-logo img { width:100% !important; height:170px !important; object-fit:contain !important; }
-  .section-head { width:100% !important; text-align:center !important; }
-  .service-grid, .portfolio-strip, .contact-grid { grid-template-columns: minmax(0,1fr) !important; }
-}
+/* Minimal mobile width safeguard only. Original MEDORA layout is preserved. */
+html, body { max-width: 100%; overflow-x: hidden; }
+.wrap, .nav, .hero-grid, .hero-grid > * { min-width: 0; }
+img, video, iframe { max-width: 100%; }
