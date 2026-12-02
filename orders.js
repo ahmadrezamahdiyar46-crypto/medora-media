@@ -167,8 +167,24 @@
       const {data,error}=await supabaseClient.rpc('medora_get_my_orders',{p_access_token:token});
       if(error)throw error;
       const list=Array.isArray(data)?data:[];
-      host.innerHTML=list.length?list.map((o,i)=>`<article class="mo-history-item"><div><b>${safe(o.invoice_no)}</b><span>${new Date(o.created_at).toLocaleString('fa-IR')} · ${safe(statusLabel(o.status))}</span></div><button class="btn btn-line" data-invoice="${i}">مشاهده فاکتور</button></article>`).join(''):'<p class="mo-empty">هنوز سفارشی برای این دسترسی پیدا نشد.</p>';
-      host.querySelectorAll('[data-invoice]').forEach(b=>b.addEventListener('click',()=>showInvoice(list[Number(b.dataset.invoice)])));
+      host.innerHTML=list.length?list.map((o,i)=>`<article class="mo-history-item">
+        <div>
+          <b>${safe(o.invoice_no)}</b>
+          <span>${new Date(o.created_at).toLocaleString('fa-IR')} · ${safe(statusLabel(o.status))}</span>
+        </div>
+        <div class="mo-invoice-actions">
+          <button class="btn btn-line" type="button" data-invoice="${i}">مشاهده فاکتور</button>
+          <button class="btn btn-gold" type="button" data-download-invoice="${i}">دانلود فاکتور PDF</button>
+        </div>
+      </article>`).join(''):'<p class="mo-empty">هنوز سفارشی برای این دسترسی پیدا نشد.</p>';
+
+      host.querySelectorAll('[data-invoice]').forEach(b=>
+        b.addEventListener('click',()=>showInvoice(list[Number(b.dataset.invoice)]))
+      );
+
+      host.querySelectorAll('[data-download-invoice]').forEach(b=>
+        b.addEventListener('click',()=>printInvoice(list[Number(b.dataset.downloadInvoice)]))
+      );
     } catch(e) {host.innerHTML=`<p class="mo-empty">دریافت سفارش‌ها ممکن نشد: ${safe(e.message)}</p>`;}
   }
 
