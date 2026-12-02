@@ -32,11 +32,10 @@ let site={...DEFAULT_SITE,...safeParse(localStorage.getItem('medora_site_text'),
 let services=safeParse(localStorage.getItem('medora_services_v3'),DEFAULT_SERVICES);
 let works=safeParse(localStorage.getItem('medora_works_v3'),[]);
 let currentUser=null;
-const MEDORA_PRIMARY_ADMIN_EMAIL='ahmadrezamahdiyar74@gmail.com';
 function safeParse(raw,fallback){try{return raw?JSON.parse(raw):fallback}catch{return fallback}}
 function persistLocal(){localStorage.setItem('medora_site_text',JSON.stringify(site));localStorage.setItem('medora_services_v3',JSON.stringify(services));localStorage.setItem('medora_works_v3',JSON.stringify(works))}
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function setTheme(name){const allowed=['luxury','silver','turquoise-light','navy-gold','charcoal-silver','minimal'];if(!allowed.includes(name))return;site.theme=name;document.body.dataset.theme=name==='luxury'?'':name;persistLocal();const status=$('themeSaveStatus');if(status)status.textContent='در حال ذخیره قالب...';saveSettingsOnline().then(()=>{if(status)status.textContent='قالب با موفقیت برای همه بازدیدکنندگان ذخیره شد.';alert('قالب سایت با موفقیت ذخیره شد.')}).catch(e=>{if(status)status.textContent='قالب فقط در این دستگاه اعمال شد؛ ذخیره آنلاین ناموفق بود.';alert('قالب در این دستگاه اعمال شد اما آنلاین ذخیره نشد: '+e.message)})}
+function setTheme(name){site.theme=name;document.body.dataset.theme=name==='luxury'?'':name;persistLocal();saveSettingsOnline().then(()=>alert('قالب ذخیره شد.')).catch(e=>alert('قالب در این دستگاه اعمال شد اما آنلاین ذخیره نشد: '+e.message))}
 function applySite(){
 const keys=['welcomeTitle','welcomeText','heroLine1','heroLine2','heroDesc','servicesTitle','servicesIntro','portfolioTitle','portfolioIntro','contactTitle','contactIntro','footerCopy','phone','address','addressHeading','phoneHeading'];
 keys.forEach(k=>{const el=$(k);if(el)el.textContent=site[k]??''});
@@ -68,27 +67,7 @@ setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),30)
 function enterSite(){$('welcome').classList.add('welcome-hide');setTimeout(()=>$('welcome').style.display='none',1000)}
 function openAdmin(){$('adminModal').classList.add('show')}
 function closeModal(id){$(id).classList.remove('show')}
-function isMedoraPrimaryAdmin(){return String(currentUser?.email||'').toLowerCase()===MEDORA_PRIMARY_ADMIN_EMAIL}
-function updateAdminAccessVisibility(){
-  const button=$('adminAccessTab');
-  const panel=$('panel-access');
-  const allowed=!!currentUser&&isMedoraPrimaryAdmin();
-  if(button)button.style.display=allowed?'':'none';
-  if(panel&&!allowed)panel.classList.remove('active');
-}
-function tab(name,btn){
-  if(name==='access'&&!isMedoraPrimaryAdmin()){
-    alert('شما اجازه دسترسی به مدیریت مدیران را ندارید.');
-    return;
-  }
-  const target=$('panel-'+name);
-  if(!target||!btn)return;
-  document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));
-  btn.classList.add('active');
-  document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));
-  target.classList.add('active');
-  if(name==='access')loadAdminAccess();
-}
+function tab(name,btn){document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));$('panel-'+name).classList.add('active')}
 async function adminLogin(){
 if(!onlineReady()){alert('ابتدا کلید عمومی Supabase را در فایل config.js وارد کنید.');return}
 const email=$('adminEmail').value.trim(),password=$('adminPassword').value;
@@ -97,70 +76,17 @@ const {data,error}=await supabaseClient.auth.signInWithPassword({email,password}
 if(error){alert('ورود ناموفق بود. ایمیل و رمز حساب Supabase را بررسی کنید.');return}
 const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('role').eq('id',data.user.id).maybeSingle();
 if(profileError||profile?.role!=='admin'){await supabaseClient.auth.signOut();alert('این حساب در جدول profiles دسترسی مدیر ندارد.');return}
-currentUser=data.user;updateAdminAccessVisibility();$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+email;
+currentUser=data.user;$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+email;
 await loadOnlineContent();fillAdmin();renderAdminLists();await seedServicesIfEmpty();
-if(isMedoraPrimaryAdmin())await loadAdminAccess();
 }
-async function adminLogout(){
-  if(onlineReady())await supabaseClient.auth.signOut();
-  currentUser=null;
-  updateAdminAccessVisibility();
-  document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));
-  document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));
-  const siteTab=document.querySelector('.admin-tabs button');
-  if(siteTab)siteTab.classList.add('active');
-  if($('panel-site'))$('panel-site').classList.add('active');
-  $('adminArea').hidden=true;$('loginBox').hidden=false;$('adminPassword').value='';
-}
+async function adminLogout(){if(onlineReady())await supabaseClient.auth.signOut();await supabaseClient.auth.signOut();currentUser=null;$('adminArea').hidden=true;$('loginBox').hidden=false;$('adminPassword').value='';}
 async function restoreSession(){
 if(!onlineReady())return;
 const {data}=await supabaseClient.auth.getSession();if(!data.session)return;
 const user=data.session.user;
 const {data:profile}=await supabaseClient.from('profiles').select('role').eq('id',user.id).maybeSingle();
-if(profile?.role==='admin'){
-  currentUser=user;updateAdminAccessVisibility();
-  $('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+(user.email||'مدیر');
-  fillAdmin();renderAdminLists();
-  if(isMedoraPrimaryAdmin())await loadAdminAccess();
+if(profile?.role==='admin'){currentUser=user;$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+(user.email||'مدیر');fillAdmin();renderAdminLists()}
 }
-}
-async function loadAdminAccess(){
-  const list=$('adminAccessList'),notice=$('adminAccessNotice');
-  if(!list||!notice)return;
-  if(!currentUser||!isMedoraPrimaryAdmin()){
-    list.innerHTML='';
-    notice.textContent='شما اجازه مشاهده این بخش را ندارید.';
-    return;
-  }
-  list.innerHTML='';notice.textContent='در حال دریافت فهرست مدیران...';
-  const {data,error}=await supabaseClient.rpc('medora_list_admins');
-  if(error){notice.textContent='دریافت فهرست انجام نشد: '+error.message;return}
-  if(!data?.length){notice.textContent='هیچ حساب مدیری در فهرست پیدا نشد.';return}
-  notice.textContent='شما مدیر اصلی هستید و می‌توانید دسترسی مدیران دیگر را لغو کنید.';
-  data.forEach(admin=>{
-    const row=document.createElement('div');row.className='admin-item';
-    const info=document.createElement('span');
-    const email=document.createElement('b');email.textContent=admin.email||'ایمیل ثبت نشده';
-    const detail=document.createElement('small');detail.textContent='شناسه: '+admin.user_id;
-    info.append(email,document.createElement('br'),detail);row.appendChild(info);
-    if(String(admin.email||'').toLowerCase()!==MEDORA_PRIMARY_ADMIN_EMAIL){
-      const button=document.createElement('button');button.type='button';button.className='btn btn-line';button.textContent='لغو دسترسی';
-      button.addEventListener('click',()=>revokeAdminAccess(admin.user_id,admin.email));row.appendChild(button);
-    }else{
-      const label=document.createElement('span');label.className='tiny';label.textContent='مدیر اصلی';row.appendChild(label);
-    }
-    list.appendChild(row);
-  });
-}
-async function revokeAdminAccess(userId,email){
-  if(!isMedoraPrimaryAdmin()){alert('فقط مدیر اصلی می‌تواند دسترسی مدیران را لغو کند.');return}
-  if(!confirm('دسترسی مدیریتی این حساب لغو شود؟\n'+email+'\nاین حساب پس از لغو دیگر نمی‌تواند وارد پنل مدیریت شود.'))return;
-  const {error}=await supabaseClient.rpc('medora_revoke_admin',{target_user_id:userId});
-  if(error){alert('لغو دسترسی انجام نشد: '+error.message);return}
-  alert('دسترسی مدیریتی این حساب لغو شد.');
-  await loadAdminAccess();
-}
-
 function fillAdmin(){
 const keys=['welcomeTitle','welcomeText','heroLine1','heroLine2','heroDesc','servicesTitle','servicesIntro','portfolioTitle','portfolioIntro','contactTitle','contactIntro','footerCopy'];
 keys.forEach(k=>$('e_'+k).value=site[k]||'');
@@ -185,12 +111,14 @@ async function saveService(){
     alert('ابتدا اتصال Supabase را در config.js کامل کنید.');
     return;
   }
+
   const oldId=$('s_id').value.trim();
   const name=$('s_name').value.trim();
   if(!name){
     alert('نام خدمت را وارد کنید.');
     return;
   }
+
   const item={
     id:null,
     name,
@@ -203,7 +131,9 @@ async function saveService(){
     features:$('s_features').value.split('\n').map(x=>x.trim()).filter(Boolean),
     active:true
   };
+
   const row={
+    title:item.name,
     name:item.name,
     icon:item.icon,
     short_description:item.short,
@@ -213,11 +143,14 @@ async function saveService(){
     packages:item.packages,
     features:item.features,
     active:true,
+    is_active:true,
     updated_at:new Date().toISOString()
   };
+
   try{
     let serviceId=null;
     const isUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(oldId);
+
     if(isUuid){
       serviceId=oldId;
     }else{
@@ -226,22 +159,32 @@ async function saveService(){
         .select('id')
         .eq('name',name)
         .maybeSingle();
+
       if(findError)throw findError;
       if(existing)serviceId=existing.id;
     }
+
     if(serviceId)row.id=serviceId;
+
     const {data:savedService,error}=await supabaseClient
       .from('services')
       .upsert(row,{onConflict:'id'})
       .select()
       .single();
+
     if(error)throw error;
+
     item.id=savedService.id;
     const i=services.findIndex(x=>String(x.id)===String(oldId)||String(x.id)===String(item.id));
     if(i>=0)services[i]=item;
     else services.push(item);
-    persistLocal();renderServices();renderAdminLists();
-    ['s_id','s_name','s_icon','s_short','s_desc','s_detail','s_price','s_packages','s_features'].forEach(k=>$(k).value='');
+
+    persistLocal();
+    renderServices();
+    renderAdminLists();
+    ['s_id','s_name','s_icon','s_short','s_desc','s_detail','s_price','s_packages','s_features']
+      .forEach(k=>$(k).value='');
+
     alert('خدمت با موفقیت در پایگاه داده آنلاین ذخیره شد.');
   }catch(error){
     alert('ذخیره خدمت ناموفق بود: '+error.message);
@@ -296,7 +239,7 @@ supabaseClient.from('services').select('*').eq('active',true),
 supabaseClient.from('portfolio').select('*').order('created_at',{ascending:false}).limit(50)
 ]);
 if(settingsRes.error)console.warn(settingsRes.error);else if(settingsRes.data?.content){site={...DEFAULT_SITE,...settingsRes.data.content};applySite()}
-if(servicesRes.error)console.warn(servicesRes.error);else if(servicesRes.data?.length){services=servicesRes.data.map(r=>({id:r.id,name:r.name,icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.active}));renderServices()}
+if(servicesRes.error)console.warn(servicesRes.error);else if(servicesRes.data?.length){services=servicesRes.data.map(r=>({id:r.id,name:r.name||r.title||'خدمت بدون نام',icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.active??r.is_active}));renderServices()}
 if(worksRes.error)console.warn(worksRes.error);else if(worksRes.data){works=worksRes.data.map(r=>({id:r.id,title:r.title,desc:r.description||'',image:r.media_url||'',type:r.media_type||'image',service:r.service_id}));renderWorks()}
 persistLocal();renderAdminListsIfVisible();
 }
@@ -304,8 +247,8 @@ function renderAdminListsIfVisible(){if(currentUser)renderAdminLists()}
 async function seedServicesIfEmpty(){
 if(!onlineReady())return;
 const {data,error}=await supabaseClient.from('services').select('id').limit(1);if(error||data?.length)return;
-const rows=DEFAULT_SERVICES.map(s=>({name:s.name,icon:s.icon,short_description:s.short,description:s.desc,detail:s.detail,price:s.price,packages:s.packages,features:s.features,active:true}));
-const {data:insertedServices,error:insertError}=await supabaseClient.from('services').insert(rows).select();if(!insertError&&insertedServices){services=insertedServices.map(r=>({id:r.id,name:r.name,icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.active}));persistLocal();renderServices();renderAdminLists()}
+const rows=DEFAULT_SERVICES.map(s=>({title:s.name,name:s.name,icon:s.icon,short_description:s.short,description:s.desc,detail:s.detail,price:s.price,packages:s.packages,features:s.features,active:true,is_active:true,updated_at:new Date().toISOString()}));
+const {data:insertedServices,error:insertError}=await supabaseClient.from('services').insert(rows).select();if(!insertError&&insertedServices){services=insertedServices.map(r=>({id:r.id,name:r.name||r.title||'خدمت بدون نام',icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.active??r.is_active}));persistLocal();renderServices();renderAdminLists()}
 }
 applySite();applyAnimationSettings();renderServices();renderWorks();loadOnlineContent().catch(e=>console.warn(e));restoreSession().catch(e=>console.warn(e));
 
@@ -334,16 +277,12 @@ function initScrollReveal(){
   if(window.medoraRevealObserver)window.medoraRevealObserver.disconnect();
   window.medoraRevealObserver=new IntersectionObserver(entries=>{
     entries.forEach(entry=>{
-      if(entry.isIntersecting){
-        entry.target.classList.add('medora-visible');
-      }else{
-        entry.target.classList.remove('medora-visible');
-      }
+      if(entry.isIntersecting){entry.target.classList.add('medora-visible');window.medoraRevealObserver.unobserve(entry.target)}
     });
   },{threshold:.12});
   targets.forEach(el=>{
     el.classList.add('medora-reveal');
-    window.medoraRevealObserver.observe(el);
+    if(!el.classList.contains('medora-visible'))window.medoraRevealObserver.observe(el);
   });
 }
 async function saveAnimationSettings(){
