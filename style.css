@@ -102,8 +102,94 @@ body[data-theme="charcoal-silver"] .work-tile{background:linear-gradient(135deg,
 .field label{font-size:13px;color:var(--gold2);margin-bottom:7px}
 @media(max-width:560px){.service-card{padding:22px;border-radius:22px}.service-icon{width:60px;height:60px;border-radius:19px}.contact-card{padding:22px;border-radius:22px;min-height:unset}.contact-card p[dir="ltr"]{font-size:22px!important}}
 
-
-/* Minimal mobile width safeguard only. Original MEDORA layout is preserved. */
-html, body { max-width: 100%; overflow-x: hidden; }
-.wrap, .nav, .hero-grid, .hero-grid > * { min-width: 0; }
-img, video, iframe { max-width: 100%; }
+/* MEDORA: mobile alignment correction only. Keep the existing visual design. */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+.wrap {
+  width: min(1160px, calc(100% - 32px));
+  margin-left: auto;
+  margin-right: auto;
+}
+header, main, footer, #detailView, .hero, .section {
+  max-width: 100%;
+}
+.nav {
+  width: min(1160px, calc(100% - 24px));
+  min-width: 0;
+  gap: 8px;
+}
+.brand, .nav-actions, .hero-grid > * {
+  min-width: 0;
+}
+.brand {
+  flex: 0 1 auto;
+  gap: 7px;
+}
+.nav-actions {
+  flex: 0 1 auto;
+  gap: 5px;
+}
+img, video, iframe {
+  max-width: 100%;
+}
+@media (max-width: 560px) {
+  .brand img {
+    width: 72px;
+    height: 48px;
+  }
+  .brand-text b {
+    font-size: 15px;
+    letter-spacing: 1.5px;
+  }
+  .brand-text small {
+    font-size: 7px;
+    letter-spacing: 2px;
+  }
+  .nav-actions {
+    gap: 4px;
+  }
+  .nav-actions .menu-btn {
+    padding: 7px 9px;
+  }
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(1160px, calc(100% - 32px));
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .hero-grid > * {
+    width: 100%;
+    max-width: 100%;
+  }
+  .hero p {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .hero-actions {
+    justify-content: center;
+  }
+  .hero-logo img {
+    display: block;
+    width: 100%;
+    max-width: 360px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .service-grid, .portfolio-strip, .contact-grid,
+  .detail-content, .sample-grid, .two {
+    width: 100%;
+    min-width: 0;
+  }
+  .admin-fab {
+    max-width: calc(50vw - 20px);
+    white-space: nowrap;
+    padding: 10px 12px;
+  }
+  .mo-cart-float {
+    max-width: calc(50vw - 20px);
+    white-space: nowrap;
+  }
+}
