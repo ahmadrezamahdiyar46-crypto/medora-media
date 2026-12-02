@@ -17,7 +17,7 @@ portfolioTitle:'نگاهی به دنیای مدورا',portfolioIntro:'نمون�
 contactTitle:'راه‌های ارتباطی',contactIntro:'برای مشاوره و ثبت سفارش با ما در ارتباط باشید.',
 footerCopy:'© تمامی حقوق برای گروه رسانه‌ای مدورا محفوظ است.',
 phone:'09911945855',address:'شیراز، سه‌راه آستانه، پاساژ بین‌الحرمین، بلوک A',
-telegram:'https://t.me/',telegramNote:'برای تلگرام، آیدی عمومی مجموعه را می‌توان از پنل مدیریت تنظیم کرد.',whatsapp:'https://wa.me/989911945855',
+telegram:'https://t.me/',whatsapp:'https://wa.me/989911945855',
 addressHeading:'نشانی مدورا',phoneHeading:'ارتباط با ما',theme:'luxury',animations:{welcome:true,hover:true,scroll:true}
 };
 const DEFAULT_SERVICES=[
@@ -36,11 +36,11 @@ const MEDORA_PRIMARY_ADMIN_EMAIL='ahmadrezamahdiyar74@gmail.com';
 function safeParse(raw,fallback){try{return raw?JSON.parse(raw):fallback}catch{return fallback}}
 function persistLocal(){localStorage.setItem('medora_site_text',JSON.stringify(site));localStorage.setItem('medora_services_v3',JSON.stringify(services));localStorage.setItem('medora_works_v3',JSON.stringify(works))}
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function setTheme(name){site.theme=name;document.body.dataset.theme=name==='luxury'?'':name;persistLocal();saveSettingsOnline().then(()=>alert('قالب ذخیره شد.')).catch(e=>alert('قالب در این دستگاه اعمال شد اما آنلاین ذخیره نشد: '+e.message))}
+function setTheme(name){const allowed=['luxury','silver','turquoise-light','navy-gold','charcoal-silver','minimal'];if(!allowed.includes(name))return;site.theme=name;document.body.dataset.theme=name==='luxury'?'':name;persistLocal();const status=$('themeSaveStatus');if(status)status.textContent='در حال ذخیره قالب...';saveSettingsOnline().then(()=>{if(status)status.textContent='قالب با موفقیت برای همه بازدیدکنندگان ذخیره شد.';alert('قالب سایت با موفقیت ذخیره شد.')}).catch(e=>{if(status)status.textContent='قالب فقط در این دستگاه اعمال شد؛ ذخیره آنلاین ناموفق بود.';alert('قالب در این دستگاه اعمال شد اما آنلاین ذخیره نشد: '+e.message)})}
 function applySite(){
 const keys=['welcomeTitle','welcomeText','heroLine1','heroLine2','heroDesc','servicesTitle','servicesIntro','portfolioTitle','portfolioIntro','contactTitle','contactIntro','footerCopy','phone','address','addressHeading','phoneHeading'];
 keys.forEach(k=>{const el=$(k);if(el)el.textContent=site[k]??''});
-$('footerAddress').textContent=site.address||'';$('telegramNote').textContent=site.telegramNote??DEFAULT_SITE.telegramNote;$('waLink').href=site.whatsapp||'#';$('tgLink').href=site.telegram||'#';$('mapLink').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(site.address||'');
+$('footerAddress').textContent=site.address||'';$('waLink').href=site.whatsapp||'#';$('tgLink').href=site.telegram||'#';$('mapLink').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(site.address||'');
 document.body.dataset.theme=site.theme==='luxury'?'':(site.theme||'');
 }
 function renderServices(){
@@ -165,7 +165,6 @@ function fillAdmin(){
 const keys=['welcomeTitle','welcomeText','heroLine1','heroLine2','heroDesc','servicesTitle','servicesIntro','portfolioTitle','portfolioIntro','contactTitle','contactIntro','footerCopy'];
 keys.forEach(k=>$('e_'+k).value=site[k]||'');
 ['phone','address','telegram','whatsapp','addressHeading','phoneHeading'].forEach(k=>$('e_'+k).value=site[k]||'');
-$('e_telegramNote').value=site.telegramNote??DEFAULT_SITE.telegramNote;
 }
 async function saveSettingsOnline(){
 if(!onlineReady())throw new Error('اتصال Supabase در config.js تنظیم نشده است.');
@@ -178,7 +177,6 @@ try{await saveSettingsOnline();persistLocal();applySite();alert('متن‌های
 }
 async function saveContact(){
 ['phone','address','telegram','whatsapp','addressHeading','phoneHeading'].forEach(k=>site[k]=$('e_'+k).value);
-site.telegramNote=$('e_telegramNote').value;
 try{await saveSettingsOnline();persistLocal();applySite();alert('اطلاعات تماس آنلاین ذخیره شد.')}catch(e){alert('ذخیره آنلاین انجام نشد: '+e.message)}
 }
 function packageLines(value){return value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{const a=line.split('|');return{name:(a[0]||'پکیج').trim(),price:Number((a[1]||'0').replace(/[^\d]/g,''))}})}
