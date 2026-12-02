@@ -17,7 +17,7 @@ portfolioTitle:'نگاهی به دنیای مدورا',portfolioIntro:'نمون�
 contactTitle:'راه‌های ارتباطی',contactIntro:'برای مشاوره و ثبت سفارش با ما در ارتباط باشید.',
 footerCopy:'© تمامی حقوق برای گروه رسانه‌ای مدورا محفوظ است.',
 phone:'09911945855',address:'شیراز، سه‌راه آستانه، پاساژ بین‌الحرمین، بلوک A',
-telegram:'https://t.me/',whatsapp:'https://wa.me/989911945855',
+telegram:'https://t.me/',telegramNote:'برای تلگرام، آیدی عمومی مجموعه را می‌توان از پنل مدیریت تنظیم کرد.',whatsapp:'https://wa.me/989911945855',
 addressHeading:'نشانی مدورا',phoneHeading:'ارتباط با ما',theme:'luxury',animations:{welcome:true,hover:true,scroll:true}
 };
 const DEFAULT_SERVICES=[
@@ -39,7 +39,7 @@ function setTheme(name){site.theme=name;document.body.dataset.theme=name==='luxu
 function applySite(){
 const keys=['welcomeTitle','welcomeText','heroLine1','heroLine2','heroDesc','servicesTitle','servicesIntro','portfolioTitle','portfolioIntro','contactTitle','contactIntro','footerCopy','phone','address','addressHeading','phoneHeading'];
 keys.forEach(k=>{const el=$(k);if(el)el.textContent=site[k]??''});
-$('footerAddress').textContent=site.address||'';$('waLink').href=site.whatsapp||'#';$('tgLink').href=site.telegram||'#';$('mapLink').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(site.address||'');
+$('footerAddress').textContent=site.address||'';$('telegramNote').textContent=site.telegramNote??DEFAULT_SITE.telegramNote;$('waLink').href=site.whatsapp||'#';$('tgLink').href=site.telegram||'#';$('mapLink').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(site.address||'');
 document.body.dataset.theme=site.theme==='luxury'?'':(site.theme||'');
 }
 function renderServices(){
@@ -67,7 +67,7 @@ setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),30)
 function enterSite(){$('welcome').classList.add('welcome-hide');setTimeout(()=>$('welcome').style.display='none',1000)}
 function openAdmin(){$('adminModal').classList.add('show')}
 function closeModal(id){$(id).classList.remove('show')}
-function tab(name,btn){document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));$('panel-'+name).classList.add('active')}
+function tab(name,btn){document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));$('panel-'+name).classList.add('active');if(name==='access')loadAdminAccess()}
 async function adminLogin(){
 if(!onlineReady()){alert('ابتدا کلید عمومی Supabase را در فایل config.js وارد کنید.');return}
 const email=$('adminEmail').value.trim(),password=$('adminPassword').value;
@@ -77,7 +77,7 @@ if(error){alert('ورود ناموفق بود. ایمیل و رمز حساب Sup
 const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('role').eq('id',data.user.id).maybeSingle();
 if(profileError||profile?.role!=='admin'){await supabaseClient.auth.signOut();alert('این حساب در جدول profiles دسترسی مدیر ندارد.');return}
 currentUser=data.user;$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+email;
-await loadOnlineContent();fillAdmin();renderAdminLists();await seedServicesIfEmpty();
+await loadOnlineContent();fillAdmin();renderAdminLists();await seedServicesIfEmpty();await loadAdminAccess();
 }
 async function adminLogout(){if(onlineReady())await supabaseClient.auth.signOut();await supabaseClient.auth.signOut();currentUser=null;$('adminArea').hidden=true;$('loginBox').hidden=false;$('adminPassword').value='';}
 async function restoreSession(){
@@ -85,12 +85,48 @@ if(!onlineReady())return;
 const {data}=await supabaseClient.auth.getSession();if(!data.session)return;
 const user=data.session.user;
 const {data:profile}=await supabaseClient.from('profiles').select('role').eq('id',user.id).maybeSingle();
-if(profile?.role==='admin'){currentUser=user;$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+(user.email||'مدیر');fillAdmin();renderAdminLists()}
+if(profile?.role==='admin'){currentUser=user;$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+(user.email||'مدیر');fillAdmin();renderAdminLists();await loadAdminAccess()}
 }
+
+const MEDORA_PRIMARY_ADMIN_EMAIL='ahmadrezamahdiyar74@gmail.com';
+function isMedoraPrimaryAdmin(){return String(currentUser?.email||'').toLowerCase()===MEDORA_PRIMARY_ADMIN_EMAIL}
+async function loadAdminAccess(){
+  const list=$('adminAccessList'),notice=$('adminAccessNotice');
+  if(!list||!notice||!currentUser)return;
+  list.innerHTML='';notice.textContent='در حال دریافت فهرست مدیران...';
+  const {data,error}=await supabaseClient.rpc('medora_list_admins');
+  if(error){notice.textContent='دریافت فهرست انجام نشد: '+error.message;return}
+  if(!data?.length){notice.textContent='هیچ حساب مدیری در فهرست پیدا نشد.';return}
+  notice.textContent=isMedoraPrimaryAdmin()?'شما مدیر اصلی هستید و می‌توانید دسترسی مدیران دیگر را لغو کنید.':'فهرست مدیران فعال؛ امکان لغو دسترسی فقط برای مدیر اصلی فعال است.';
+  data.forEach(admin=>{
+    const row=document.createElement('div');row.className='admin-item';
+    const info=document.createElement('span');
+    const email=document.createElement('b');email.textContent=admin.email||'ایمیل ثبت نشده';
+    const detail=document.createElement('small');detail.textContent='شناسه: '+admin.user_id;
+    info.append(email,document.createElement('br'),detail);row.appendChild(info);
+    if(isMedoraPrimaryAdmin() && String(admin.email||'').toLowerCase()!==MEDORA_PRIMARY_ADMIN_EMAIL){
+      const button=document.createElement('button');button.type='button';button.className='btn btn-line';button.textContent='لغو دسترسی';
+      button.addEventListener('click',()=>revokeAdminAccess(admin.user_id,admin.email));row.appendChild(button);
+    }else if(String(admin.email||'').toLowerCase()===MEDORA_PRIMARY_ADMIN_EMAIL){
+      const label=document.createElement('span');label.className='tiny';label.textContent='مدیر اصلی';row.appendChild(label);
+    }
+    list.appendChild(row);
+  });
+}
+async function revokeAdminAccess(userId,email){
+  if(!isMedoraPrimaryAdmin()){alert('فقط مدیر اصلی می‌تواند دسترسی مدیران را لغو کند.');return}
+  if(!confirm('دسترسی مدیریتی این حساب لغو شود؟\n'+email+'\nاین حساب پس از لغو دیگر نمی‌تواند وارد پنل مدیریت شود.'))return;
+  const {error}=await supabaseClient.rpc('medora_revoke_admin',{target_user_id:userId});
+  if(error){alert('لغو دسترسی انجام نشد: '+error.message);return}
+  alert('دسترسی مدیریتی این حساب لغو شد.');
+  await loadAdminAccess();
+}
+
 function fillAdmin(){
 const keys=['welcomeTitle','welcomeText','heroLine1','heroLine2','heroDesc','servicesTitle','servicesIntro','portfolioTitle','portfolioIntro','contactTitle','contactIntro','footerCopy'];
 keys.forEach(k=>$('e_'+k).value=site[k]||'');
 ['phone','address','telegram','whatsapp','addressHeading','phoneHeading'].forEach(k=>$('e_'+k).value=site[k]||'');
+$('e_telegramNote').value=site.telegramNote??DEFAULT_SITE.telegramNote;
 }
 async function saveSettingsOnline(){
 if(!onlineReady())throw new Error('اتصال Supabase در config.js تنظیم نشده است.');
@@ -103,6 +139,7 @@ try{await saveSettingsOnline();persistLocal();applySite();alert('متن‌های
 }
 async function saveContact(){
 ['phone','address','telegram','whatsapp','addressHeading','phoneHeading'].forEach(k=>site[k]=$('e_'+k).value);
+site.telegramNote=$('e_telegramNote').value;
 try{await saveSettingsOnline();persistLocal();applySite();alert('اطلاعات تماس آنلاین ذخیره شد.')}catch(e){alert('ذخیره آنلاین انجام نشد: '+e.message)}
 }
 function packageLines(value){return value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{const a=line.split('|');return{name:(a[0]||'پکیج').trim(),price:Number((a[1]||'0').replace(/[^\d]/g,''))}})}
@@ -133,7 +170,7 @@ async function saveService(){
   };
 
   const row={
-    title:item.name,
+    name:item.name,
     icon:item.icon,
     short_description:item.short,
     description:item.desc,
@@ -141,7 +178,7 @@ async function saveService(){
     price:item.price,
     packages:item.packages,
     features:item.features,
-    is_active:true,
+    active:true,
     updated_at:new Date().toISOString()
   };
 
@@ -155,7 +192,7 @@ async function saveService(){
       const {data:existing,error:findError}=await supabaseClient
         .from('services')
         .select('id')
-        .eq('title',name)
+        .eq('name',name)
         .maybeSingle();
 
       if(findError)throw findError;
@@ -233,11 +270,11 @@ async function loadOnlineContent(){
 if(!onlineReady())return;
 const [settingsRes,servicesRes,worksRes]=await Promise.all([
 supabaseClient.from('site_settings').select('content').eq('id',1).maybeSingle(),
-supabaseClient.from('services').select('*').eq('is_active',true),
+supabaseClient.from('services').select('*').eq('active',true),
 supabaseClient.from('portfolio').select('*').order('created_at',{ascending:false}).limit(50)
 ]);
 if(settingsRes.error)console.warn(settingsRes.error);else if(settingsRes.data?.content){site={...DEFAULT_SITE,...settingsRes.data.content};applySite()}
-if(servicesRes.error)console.warn(servicesRes.error);else if(servicesRes.data?.length){services=servicesRes.data.map(r=>({id:r.id,name:r.title,icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.is_active}));renderServices()}
+if(servicesRes.error)console.warn(servicesRes.error);else if(servicesRes.data?.length){services=servicesRes.data.map(r=>({id:r.id,name:r.name,icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.active}));renderServices()}
 if(worksRes.error)console.warn(worksRes.error);else if(worksRes.data){works=worksRes.data.map(r=>({id:r.id,title:r.title,desc:r.description||'',image:r.media_url||'',type:r.media_type||'image',service:r.service_id}));renderWorks()}
 persistLocal();renderAdminListsIfVisible();
 }
@@ -245,8 +282,8 @@ function renderAdminListsIfVisible(){if(currentUser)renderAdminLists()}
 async function seedServicesIfEmpty(){
 if(!onlineReady())return;
 const {data,error}=await supabaseClient.from('services').select('id').limit(1);if(error||data?.length)return;
-const rows=DEFAULT_SERVICES.map(s=>({title:s.name,icon:s.icon,short_description:s.short,description:s.desc,detail:s.detail,price:s.price,packages:s.packages,features:s.features,is_active:true}));
-const {data:insertedServices,error:insertError}=await supabaseClient.from('services').insert(rows).select();if(!insertError&&insertedServices){services=insertedServices.map(r=>({id:r.id,name:r.title,icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.is_active}));persistLocal();renderServices();renderAdminLists()}
+const rows=DEFAULT_SERVICES.map(s=>({name:s.name,icon:s.icon,short_description:s.short,description:s.desc,detail:s.detail,price:s.price,packages:s.packages,features:s.features,active:true}));
+const {data:insertedServices,error:insertError}=await supabaseClient.from('services').insert(rows).select();if(!insertError&&insertedServices){services=insertedServices.map(r=>({id:r.id,name:r.name,icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.active}));persistLocal();renderServices();renderAdminLists()}
 }
 applySite();applyAnimationSettings();renderServices();renderWorks();loadOnlineContent().catch(e=>console.warn(e));restoreSession().catch(e=>console.warn(e));
 
@@ -275,12 +312,18 @@ function initScrollReveal(){
   if(window.medoraRevealObserver)window.medoraRevealObserver.disconnect();
   window.medoraRevealObserver=new IntersectionObserver(entries=>{
     entries.forEach(entry=>{
-      if(entry.isIntersecting){entry.target.classList.add('medora-visible');window.medoraRevealObserver.unobserve(entry.target)}
+      // Replay the reveal animation whenever an element enters the viewport.
+      if(entry.isIntersecting){
+        entry.target.classList.add('medora-visible');
+      }else{
+        entry.target.classList.remove('medora-visible');
+      }
     });
   },{threshold:.12});
   targets.forEach(el=>{
     el.classList.add('medora-reveal');
-    if(!el.classList.contains('medora-visible'))window.medoraRevealObserver.observe(el);
+    // Observe every target continuously; do not unobserve after the first reveal.
+    window.medoraRevealObserver.observe(el);
   });
 }
 async function saveAnimationSettings(){
