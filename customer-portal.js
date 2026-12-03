@@ -571,7 +571,10 @@ function renderBookingCalendar(host) {
       } catch {}
 
       const float = $('moCartFloat');
-      if (float) float.innerHTML = 'پروژه‌های من <span>۰</span>';
+if (float) {
+  float.hidden = true;
+  float.innerHTML = '';
+}
 
       if (typeof window.closeOrderModal === 'function') {
         window.closeOrderModal('moCartModal');
