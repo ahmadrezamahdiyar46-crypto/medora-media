@@ -353,6 +353,52 @@ function renderBookingCalendar(host) {
         8,
         Math.min(
           selectedButton.offsetLeft,
+function renderBookingCalendar(host) {
+  const days = Array.from({length:10}, (_,i) => tehranDateKey(i+1));
+
+  host.innerHTML = `
+    <div class="medora-calendar-shell" id="medoraCalendarShell">
+      <div class="medora-calendar-grid">
+        ${days.map((key,i) => {
+          const locked = isDateFullyReserved(key);
+          const active = selectedBookingDate === key;
+
+          return `
+            <button type="button"
+              class="medora-day ${locked ? 'is-reserved' : ''} ${active ? 'is-selected' : ''}"
+              data-booking-date="${key}" ${locked ? 'disabled' : ''}>
+              <span class="medora-day-index">روز ${(i+1).toLocaleString('fa-IR')}</span>
+              <b>${jalaliLabel(key)}</b>
+              <small>${locked ? '🔒 تکمیل ظرفیت' : 'انتخاب تاریخ'}</small>
+            </button>`;
+        }).join('')}
+      </div>
+
+      ${selectedBookingDate && !selectedBookingSlot ? `
+        <div id="medoraBookingSlots" class="medora-slot-popover">
+          ${renderBookingSlots()}
+        </div>
+      ` : ''}
+    </div>
+
+    <p class="medora-calendar-hint">
+      هر تاریخ دو بازه زمانی مستقل دارد؛ با رزرو یک بازه، بازه دیگر همچنان قابل انتخاب است.
+    </p>`;
+
+  const shell = $('medoraCalendarShell');
+  const popup = $('medoraBookingSlots');
+
+  if (popup && shell) {
+    const selectedButton = shell.querySelector(
+      `[data-booking-date="${selectedBookingDate}"]`
+    );
+
+    if (selectedButton) {
+      const width = Math.min(300, shell.clientWidth - 16);
+      const left = Math.max(
+        8,
+        Math.min(
+          selectedButton.offsetLeft,
           shell.clientWidth - width - 8
         )
       );
@@ -364,7 +410,15 @@ function renderBookingCalendar(host) {
     }
   }
 
-    host.querySelectorAll('[data-booking-slot]').forEach(button => {
+  host.querySelectorAll('[data-booking-date]').forEach(button => {
+    button.addEventListener('click', () => {
+      selectedBookingDate = button.dataset.bookingDate;
+      selectedBookingSlot = '';
+      renderBookingCalendar(host);
+    });
+  });
+
+  host.querySelectorAll('[data-booking-slot]').forEach(button => {
     button.addEventListener('click', () => {
       if (button.disabled) return;
 
@@ -381,6 +435,7 @@ function renderBookingCalendar(host) {
       }
     });
   });
+}
 
   host.querySelectorAll('[data-booking-slot]').forEach(button => {
   button.addEventListener('click', () => {
