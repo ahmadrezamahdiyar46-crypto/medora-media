@@ -18,15 +18,14 @@
   let reservedSlots = new Map();
 
   const SLOT_LABELS = {
-    morning: 'صبح تا ظهر',
-    evening: 'عصر تا شب'
-  };
+  morning: 'صبح الی ظهر',
+  evening: 'عصر الی شب'
+};
 
   const SLOT_TIMES = {
-    morning: '۰۷:۰۰ الی ۱۴:۰۰',
-    evening: '۱۶:۰۰ الی ۲۲:۰۰'
-  };
-
+  morning: 'ساعت ۰۷:۰۰ الی ۱۴:۰۰',
+  evening: 'ساعت ۱۶:۰۰ الی ۲۲:۰۰'
+};
   const originalOpenCart = window.openCart;
   const originalOpenMyOrders = window.openMyOrders;
 
