@@ -373,12 +373,22 @@ function renderBookingCalendar(host) {
   });
 
   host.querySelectorAll('[data-booking-slot]').forEach(button => {
-    button.addEventListener('click', () => {
-      if (button.disabled) return;
-      selectedBookingSlot = button.dataset.bookingSlot;
-      renderBookingCalendar(host);
-    });
+  button.addEventListener('click', () => {
+    if (button.disabled) return;
+
+    selectedBookingSlot = button.dataset.bookingSlot;
+
+    const popup = $('medoraBookingSlots');
+
+    if (popup) {
+      popup.classList.add('medora-slot-closing');
+
+      setTimeout(() => {
+        if (popup.isConnected) popup.remove();
+      }, 250);
+    }
   });
+});
 }
 
 
