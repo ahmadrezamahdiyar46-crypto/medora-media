@@ -1,4 +1,3 @@
-
 /* MEDORA customer accounts, Jalali booking calendar and read-only notifications. */
 (() => {
   'use strict';
@@ -18,14 +17,15 @@
   let reservedSlots = new Map();
 
   const SLOT_LABELS = {
-  morning: 'صبح الی ظهر',
-  evening: 'عصر الی شب'
-};
+    morning: 'صبح الی ظهر',
+    evening: 'عصر الی شب'
+  };
 
   const SLOT_TIMES = {
-  morning: 'ساعت ۰۷:۰۰ الی ۱۴:۰۰',
-  evening: 'ساعت ۱۶:۰۰ الی ۲۲:۰۰'
-};
+    morning: '۰۷:۰۰ الی ۱۴:۰۰',
+    evening: '۱۶:۰۰ الی ۲۲:۰۰'
+  };
+
   const originalOpenCart = window.openCart;
   const originalOpenMyOrders = window.openMyOrders;
 
@@ -306,156 +306,92 @@
     return slots.has('legacy') || (slots.has('morning') && slots.has('evening'));
   }
 
-  
-function renderBookingCalendar(host) {
-  const days = Array.from({length:10}, (_,i) => tehranDateKey(i+1));
+  function renderBookingCalendar(host) {
+    if (!host) return;
 
-  host.innerHTML = `
-    <div class="medora-calendar-shell" id="medoraCalendarShell">
-      <div class="medora-calendar-grid">
-        ${days.map((key,i) => {
-          const locked = isDateFullyReserved(key);
-          const active = selectedBookingDate === key;
+    const days = Array.from({length:10}, (_,i) => tehranDateKey(i+1));
 
-          return `
-            <button type="button"
-              class="medora-day ${locked ? 'is-reserved' : ''} ${active ? 'is-selected' : ''}"
-              data-booking-date="${key}" ${locked ? 'disabled' : ''}>
-              <span class="medora-day-index">روز ${(i+1).toLocaleString('fa-IR')}</span>
-              <b>${jalaliLabel(key)}</b>
-              <small>${locked ? '🔒 تکمیل ظرفیت' : 'انتخاب تاریخ'}</small>
-            </button>`;
-        }).join('')}
-      </div>
+    host.innerHTML = `
+      <div class="medora-calendar-shell" id="medoraCalendarShell">
+        <div class="medora-calendar-grid">
+          ${days.map((key,i) => {
+            const locked = isDateFullyReserved(key);
+            const active = selectedBookingDate === key;
 
-      ${selectedBookingDate && !selectedBookingSlot ? `
-  <div id="medoraBookingSlots" class="medora-slot-popover">
-    ${renderBookingSlots()}
-  </div>
-` : ''}
-    </div>
-
-    <p class="medora-calendar-hint">
-      هر تاریخ دو بازه زمانی مستقل دارد؛ با رزرو یک بازه، بازه دیگر همچنان قابل انتخاب است.
-    </p>`;
-
-  const shell = $('medoraCalendarShell');
-  const popup = $('medoraBookingSlots');
-
-  if (popup && shell) {
-    const selectedButton = shell.querySelector(
-      `[data-booking-date="${selectedBookingDate}"]`
-    );
-
-    if (selectedButton) {
-      const width = Math.min(300, shell.clientWidth - 16);
-      const left = Math.max(
-        8,
-        Math.min(
-          selectedButton.offsetLeft,
-function renderBookingCalendar(host) {
-  const days = Array.from({length:10}, (_,i) => tehranDateKey(i+1));
-
-  host.innerHTML = `
-    <div class="medora-calendar-shell" id="medoraCalendarShell">
-      <div class="medora-calendar-grid">
-        ${days.map((key,i) => {
-          const locked = isDateFullyReserved(key);
-          const active = selectedBookingDate === key;
-
-          return `
-            <button type="button"
-              class="medora-day ${locked ? 'is-reserved' : ''} ${active ? 'is-selected' : ''}"
-              data-booking-date="${key}" ${locked ? 'disabled' : ''}>
-              <span class="medora-day-index">روز ${(i+1).toLocaleString('fa-IR')}</span>
-              <b>${jalaliLabel(key)}</b>
-              <small>${locked ? '🔒 تکمیل ظرفیت' : 'انتخاب تاریخ'}</small>
-            </button>`;
-        }).join('')}
-      </div>
-
-      ${selectedBookingDate && !selectedBookingSlot ? `
-        <div id="medoraBookingSlots" class="medora-slot-popover">
-          ${renderBookingSlots()}
+            return `
+              <button type="button"
+                class="medora-day ${locked ? 'is-reserved' : ''} ${active ? 'is-selected' : ''}"
+                data-booking-date="${key}" ${locked ? 'disabled' : ''}>
+                <span class="medora-day-index">روز ${(i+1).toLocaleString('fa-IR')}</span>
+                <b>${jalaliLabel(key)}</b>
+                <small>${locked ? '🔒 تکمیل ظرفیت' : 'انتخاب تاریخ'}</small>
+              </button>`;
+          }).join('')}
         </div>
-      ` : ''}
-    </div>
 
-    <p class="medora-calendar-hint">
-      هر تاریخ دو بازه زمانی مستقل دارد؛ با رزرو یک بازه، بازه دیگر همچنان قابل انتخاب است.
-    </p>`;
+        ${selectedBookingDate && !selectedBookingSlot ? `
+          <div id="medoraBookingSlots" class="medora-slot-popover">
+            ${renderBookingSlots()}
+          </div>
+        ` : ''}
+      </div>
 
-  const shell = $('medoraCalendarShell');
-  const popup = $('medoraBookingSlots');
+      <p class="medora-calendar-hint">
+        هر تاریخ دو بازه زمانی مستقل دارد؛ با رزرو یک بازه، بازه دیگر همچنان قابل انتخاب است.
+      </p>`;
 
-  if (popup && shell) {
-    const selectedButton = shell.querySelector(
-      `[data-booking-date="${selectedBookingDate}"]`
-    );
-
-    if (selectedButton) {
-      const width = Math.min(300, shell.clientWidth - 16);
-      const left = Math.max(
-        8,
-        Math.min(
-          selectedButton.offsetLeft,
-          shell.clientWidth - width - 8
-        )
-      );
-
-      popup.style.width = width + 'px';
-      popup.style.left = left + 'px';
-      popup.style.top =
-        (selectedButton.offsetTop + selectedButton.offsetHeight + 8) + 'px';
-    }
-  }
-
-  host.querySelectorAll('[data-booking-date]').forEach(button => {
-    button.addEventListener('click', () => {
-      selectedBookingDate = button.dataset.bookingDate;
-      selectedBookingSlot = '';
-      renderBookingCalendar(host);
-    });
-  });
-
-  host.querySelectorAll('[data-booking-slot]').forEach(button => {
-    button.addEventListener('click', () => {
-      if (button.disabled) return;
-
-      selectedBookingSlot = button.dataset.bookingSlot;
-
-      const popup = $('medoraBookingSlots');
-
-      if (popup) {
-        popup.classList.add('medora-slot-closing');
-
-        setTimeout(() => {
-          renderBookingCalendar(host);
-        }, 250);
-      }
-    });
-  });
-}
-
-  host.querySelectorAll('[data-booking-slot]').forEach(button => {
-  button.addEventListener('click', () => {
-    if (button.disabled) return;
-
-    selectedBookingSlot = button.dataset.bookingSlot;
-
+    const shell = $('medoraCalendarShell');
     const popup = $('medoraBookingSlots');
 
-    if (popup) {
-      popup.classList.add('medora-slot-closing');
+    if (popup && shell) {
+      const selectedButton = shell.querySelector(
+        `[data-booking-date="${selectedBookingDate}"]`
+      );
 
-      setTimeout(() => {
-        if (popup.isConnected) popup.remove();
-      }, 250);
+      if (selectedButton) {
+        const width = Math.max(180, Math.min(300, shell.clientWidth - 16));
+        const left = Math.max(
+          8,
+          Math.min(selectedButton.offsetLeft, shell.clientWidth - width - 8)
+        );
+
+        popup.style.width = width + 'px';
+        popup.style.left = left + 'px';
+        popup.style.top =
+          (selectedButton.offsetTop + selectedButton.offsetHeight + 8) + 'px';
+      }
     }
-  });
-});
-}
 
+    host.querySelectorAll('[data-booking-date]').forEach(button => {
+      button.addEventListener('click', () => {
+        if (button.disabled) return;
+
+        selectedBookingDate = button.dataset.bookingDate;
+        selectedBookingSlot = '';
+        renderBookingCalendar(host);
+      });
+    });
+
+    host.querySelectorAll('[data-booking-slot]').forEach(button => {
+      button.addEventListener('click', () => {
+        if (button.disabled) return;
+
+        selectedBookingSlot = button.dataset.bookingSlot;
+
+        const popup = $('medoraBookingSlots');
+
+        if (popup) {
+          popup.classList.add('medora-slot-closing');
+
+          setTimeout(() => {
+            if (host.isConnected) renderBookingCalendar(host);
+          }, 250);
+        } else {
+          renderBookingCalendar(host);
+        }
+      });
+    });
+  }
 
   function renderBookingSlots() {
     const slots = ['morning','evening'];
@@ -483,8 +419,7 @@ function renderBookingCalendar(host) {
           : '<p class="medora-calendar-hint">یکی از بازه‌های آزاد را انتخاب کنید.</p>'}
       </div>`;
   }
-
-  async function loadCalendar() {
+    async function loadCalendar() {
     const host = $('medoraBookingCalendar');
     if (!host) return;
 
@@ -646,10 +581,10 @@ function renderBookingCalendar(host) {
       } catch {}
 
       const float = $('moCartFloat');
-if (float) {
-  float.hidden = true;
-  float.innerHTML = '';
-}
+      if (float) {
+        float.hidden = true;
+        float.innerHTML = '';
+      }
 
       if (typeof window.closeOrderModal === 'function') {
         window.closeOrderModal('moCartModal');
@@ -761,11 +696,11 @@ if (float) {
               <span>${escText(statusLabels[o.status] || o.status)}</span>
             </div>
             <p>تاریخ رزرو: ${o.reserved_for ? jalaliLabel(o.reserved_for) : 'ثبت نشده'}</p>
-<p>بازه زمانی: ${escText(
-  o.reserved_slot === 'morning' ? 'صبح الی ظهر (۰۷:۰۰ الی ۱۴:۰۰)' :
-  o.reserved_slot === 'evening' ? 'عصر الی شب (۱۶:۰۰ الی ۲۲:۰۰)' :
-  o.reserved_slot === 'legacy' ? 'رزرو قدیمی؛ بازه نامشخص' : 'ثبت نشده'
-)}</p>
+            <p>بازه زمانی: ${escText(
+              o.reserved_slot === 'morning' ? 'صبح الی ظهر (۰۷:۰۰ الی ۱۴:۰۰)' :
+              o.reserved_slot === 'evening' ? 'عصر الی شب (۱۶:۰۰ الی ۲۲:۰۰)' :
+              o.reserved_slot === 'legacy' ? 'رزرو قدیمی؛ بازه نامشخص' : 'ثبت نشده'
+            )}</p>
             <small>${new Date(o.created_at).toLocaleString('fa-IR')}</small>
             <div class="medora-order-lines">
               ${(o.items || []).map(it => `
