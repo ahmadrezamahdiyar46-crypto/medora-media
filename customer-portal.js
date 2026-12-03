@@ -891,55 +891,79 @@
     if (!allowed && panel) panel.classList.remove('active');
   }
 
-  async function loadAdminCustomers() {
-    const host = $('medoraAdminCustomers');
+  
+async function loadAdminCustomers() {
+  const host = $('medoraAdminCustomers');
 
-    if (!host || !isPrimaryAdmin()) return;
+  if (!host || !isPrimaryAdmin()) return;
 
-    host.innerHTML = '<p class="tiny">در حال دریافت فهرست مشتریان…</p>';
+  host.innerHTML = '<p class="tiny">در حال دریافت فهرست مشتریان…</p>';
 
-    const {data,error} = await supabaseClient.rpc('medora_admin_list_customers');
+  const { data, error } = await supabaseClient.rpc('medora_admin_list_customers');
 
-    if (error) {
-      host.innerHTML = `<p class="medora-calendar-error">دریافت مشتریان انجام نشد: ${escText(error.message)}</p>`;
-      return;
-    }
-
-    if (!data?.length) {
-      host.innerHTML = '<p class="tiny">هنوز مشتری‌ای ثبت‌نام نکرده است.</p>';
-      return;
-    }
-
-    host.innerHTML = data.map(c => `
-      <article class="medora-admin-customer">
-        <div class="medora-admin-customer-head">
-          <div class="medora-admin-customer-identity">
-            ${c.avatar_url ? `<img class="medora-admin-avatar" src="${escText(c.avatar_url)}" alt="">` : ''}
-            <div><b>${escText(c.full_name)}</b>
-            <small dir="ltr">${escText(c.phone)}</small></div>
-          </div>
-          <span>${new Date(c.created_at).toLocaleDateString('fa-IR')}</span>
-        </div>
-        <div class="medora-admin-customer-data">
-          <span>کد ملی: <b dir="ltr">${escText(c.national_id)}</b></span>
-          <span>شهر: <b>${escText(c.city)}</b></span>
-        </div>
-        <button class="btn btn-line" type="button" data-customer-chat="${escText(c.id)}">مشاهده گفتگو / ارسال پیام</button>
-        <div class="medora-admin-chat" id="medoraChat-${escText(c.id)}" hidden></div>
-      </article>
-    `).join('');
-
-    host.querySelectorAll('[data-customer-chat]').forEach(button => {
-      button.addEventListener('click', () => {
-        const id = button.dataset.customerChat;
-        const chat = $('medoraChat-' + id);
-
-        chat.hidden = !chat.hidden;
-
-        if (!chat.hidden) loadAdminChat(id, chat);
-      });
-    });
+  if (error) {
+    host.innerHTML = `<p class="medora-calendar-error">دریافت مشتریان انجام نشد: ${escText(error.message)}</p>`;
+    return;
   }
+
+  if (!data?.length) {
+    host.innerHTML = '<p class="tiny">هنوز مشتری‌ای ثبت‌نام نکرده است.</p>';
+    return;
+  }
+
+  host.innerHTML = data.map(c => `
+    <article class="medora-admin-customer">
+
+      <div class="medora-admin-customer-head">
+        <div style="display:flex;align-items:center;gap:12px;">
+
+          ${
+            c.avatar_url
+              ? `<img src="${escText(c.avatar_url)}"
+                   alt="عکس پروفایل"
+                   style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #c5a45b;">`
+              : `<div style="width:64px;height:64px;border-radius:50%;background:#252525;border:2px solid #c5a45b;display:flex;align-items:center;justify-content:center;color:#c5a45b;">بدون عکس</div>`
+          }
+
+          <div>
+            <b>${escText(c.full_name || 'بدون نام')}</b>
+            <small dir="ltr">${escText(c.phone || '-')}</small>
+          </div>
+        </div>
+
+        <span>${new Date(c.created_at).toLocaleDateString('fa-IR')}</span>
+      </div>
+
+      <div class="medora-admin-customer-data">
+        <span>کد ملی: <b dir="ltr">${escText(c.national_id || '-')}</b></span>
+        <span>شهر: <b>${escText(c.city || '-')}</b></span>
+        <span>تاریخ ثبت‌نام: <b>${new Date(c.created_at).toLocaleDateString('fa-IR')}</b></span>
+      </div>
+
+      <button class="btn btn-line" type="button"
+        data-customer-chat="${escText(c.id)}">
+        مشاهده گفتگو / ارسال پیام
+      </button>
+
+      <div class="medora-admin-chat"
+        id="medoraChat-${escText(c.id)}" hidden></div>
+
+    </article>
+  `).join('');
+
+  host.querySelectorAll('[data-customer-chat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.customerChat;
+      const chat = document.getElementById(`medoraChat-${id}`);
+
+      if (!chat) return;
+
+      chat.hidden = !chat.hidden;
+
+      if (!chat.hidden) loadAdminChat(id, chat);
+    });
+  });
+}
 
   async function loadAdminChat(customerId, host) {
     host.innerHTML = '<p class="tiny">در حال دریافت گفتگو…</p>';
