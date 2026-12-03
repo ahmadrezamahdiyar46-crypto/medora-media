@@ -1,6 +1,8 @@
+
 /* MEDORA customer accounts, Jalali booking calendar and read-only notifications. */
 (() => {
   'use strict';
+
   const CUSTOMER_KEY = 'medora_customer_profile_v1';
   const PRIMARY_ADMIN = 'ahmadrezamahdiyar74@gmail.com';
   const $ = id => document.getElementById(id);
@@ -8,15 +10,25 @@
   const toEnglishDigits = value => String(value ?? '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
   const digitsOnly = value => toEnglishDigits(value).replace(/\D/g, '');
   const readCustomer = () => { try { return JSON.parse(localStorage.getItem(CUSTOMER_KEY) || 'null'); } catch { return null; } };
+
   let customer = readCustomer();
   let pendingCheckout = false;
   let selectedBookingDate = '';
-  let reservedDates = new Set();
+  let selectedBookingSlot = '';
+  let reservedSlots = new Map();
+
+  const SLOT_LABELS = {
+    morning: 'صبح تا ظهر',
+    evening: 'عصر تا شب'
+  };
+
+  const SLOT_TIMES = {
+    morning: '۰۷:۰۰ الی ۱۴:۰۰',
+    evening: '۱۶:۰۰ الی ۲۲:۰۰'
+  };
+
   const originalOpenCart = window.openCart;
   const originalOpenMyOrders = window.openMyOrders;
-  const originalAdminLogin = window.adminLogin;
-  const originalRestoreSession = window.restoreSession;
-  const originalAdminLogout = window.adminLogout;
 
   function saveCustomer(value) {
     customer = value;
@@ -24,307 +36,915 @@
     else localStorage.removeItem(CUSTOMER_KEY);
     renderAccount();
   }
+
   function customerRoot() {
     let root = $('medoraCustomerRoot');
-    if (!root) { root = document.createElement('div'); root.id = 'medoraCustomerRoot'; document.body.appendChild(root); }
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'medoraCustomerRoot';
+      document.body.appendChild(root);
+    }
     return root;
   }
-  function closeCustomerModal() { const root = $('medoraCustomerRoot'); if (root) root.innerHTML = ''; }
-  function showCustomerModal(title, body, compact = true) {
-    customerRoot().innerHTML = `<div class="mo-overlay medora-customer-overlay" id="medoraCustomerModal"><section class="mo-dialog medora-customer-dialog ${compact ? 'is-compact' : ''}" role="dialog" aria-modal="true"><header class="mo-head"><h2>${escText(title)}</h2><button class="mo-close" type="button" id="medoraCustomerClose" aria-label="بستن">×</button></header><div class="mo-body">${body}</div></section></div>`;
-    $('medoraCustomerClose').addEventListener('click', closeCustomerModal);
-    $('medoraCustomerModal').addEventListener('click', e => { if (e.target.id === 'medoraCustomerModal') closeCustomerModal(); });
+
+  function closeCustomerModal() {
+    const root = $('medoraCustomerRoot');
+    if (root) root.innerHTML = '';
   }
+
+  function showCustomerModal(title, body, compact = true) {
+    customerRoot().innerHTML = `
+      <div class="mo-overlay medora-customer-overlay" id="medoraCustomerModal">
+        <section class="mo-dialog medora-customer-dialog ${compact ? 'is-compact' : ''}" role="dialog" aria-modal="true">
+          <header class="mo-head">
+            <h2>${escText(title)}</h2>
+            <button class="mo-close" type="button" id="medoraCustomerClose" aria-label="بستن">×</button>
+          </header>
+          <div class="mo-body">${body}</div>
+        </section>
+      </div>`;
+    $('medoraCustomerClose').addEventListener('click', closeCustomerModal);
+    $('medoraCustomerModal').addEventListener('click', e => {
+      if (e.target.id === 'medoraCustomerModal') closeCustomerModal();
+    });
+  }
+
   function renderAccount() {
     const host = $('medoraAccountArea');
     if (!host) return;
+
     if (!customer) {
       host.innerHTML = '<div class="medora-account-actions"><button type="button" class="medora-account-login" onclick="openCustomerAccess(\'login\')">ورود</button><button type="button" class="medora-account-register" onclick="openCustomerAccess(\'register\')">ثبت‌نام</button></div>';
       return;
     }
-    host.innerHTML = `<div class="medora-account-box"><span class="medora-account-name">${escText(customer.full_name)}</span><button type="button" class="medora-account-toggle" id="medoraAccountToggle" aria-label="گزینه‌های حساب" aria-expanded="false">⌄</button><div class="medora-account-pop" id="medoraAccountPop" hidden><button type="button" id="medoraLogoutButton"><span>↪</span> خروج از حساب کاربری</button></div></div>`;
+
+    host.innerHTML = `
+      <div class="medora-account-box">
+        <span class="medora-account-name">${escText(customer.full_name)}</span>
+        <button type="button" class="medora-account-toggle" id="medoraAccountToggle" aria-label="گزینه‌های حساب" aria-expanded="false">⌄</button>
+        <div class="medora-account-pop" id="medoraAccountPop" hidden>
+          <button type="button" id="medoraLogoutButton"><span>↪</span> خروج از حساب کاربری</button>
+        </div>
+      </div>`;
+
     $('medoraAccountToggle').addEventListener('click', () => {
       const pop = $('medoraAccountPop');
       pop.hidden = !pop.hidden;
       $('medoraAccountToggle').setAttribute('aria-expanded', String(!pop.hidden));
     });
+
     $('medoraLogoutButton').addEventListener('click', () => {
-      saveCustomer(null); selectedBookingDate = ''; closeCustomerModal();
+      saveCustomer(null);
+      selectedBookingDate = '';
+      selectedBookingSlot = '';
+      closeCustomerModal();
       alert('از حساب کاربری خارج شدید.');
     });
   }
+
   function accessForm(mode = 'register') {
     const isRegister = mode === 'register';
-    return `<div class="medora-auth-intro"><span class="eyebrow">MEDORA CUSTOMER</span><h3>${isRegister ? 'ساخت حساب کاربری' : 'ورود به حساب کاربری'}</h3><p>${isRegister ? 'اطلاعات خود را وارد کنید تا سفارش‌ها و تاریخ رزروتان در حساب شما ثبت شود.' : 'برای ورود، شماره تلفنی را وارد کنید که هنگام ثبت‌نام ثبت کرده‌اید.'}</p></div>
+
+    return `
+      <div class="medora-auth-intro">
+        <span class="eyebrow">MEDORA CUSTOMER</span>
+        <h3>${isRegister ? 'ساخت حساب کاربری' : 'ورود به حساب کاربری'}</h3>
+        <p>${isRegister ? 'اطلاعات خود را وارد کنید تا سفارش‌ها و تاریخ رزروتان در حساب شما ثبت شود.' : 'برای ورود، شماره تلفنی را وارد کنید که هنگام ثبت‌نام ثبت کرده‌اید.'}</p>
+      </div>
       <form id="medoraCustomerForm" class="medora-customer-form" data-mode="${mode}" novalidate>
-      ${isRegister ? `<label for="mcFullName">نام و نام خانوادگی</label><input id="mcFullName" maxlength="100" autocomplete="name" placeholder="نام و نام خانوادگی" required>` : ''}
-      <label for="mcPhone">شماره تلفن</label><input id="mcPhone" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="مثلاً 09123456789" required>
-      ${isRegister ? `<label for="mcNationalId">کد ملی</label><input id="mcNationalId" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="۱۰ رقم کد ملی" required>
-      <label for="mcCity">شهر محل سکونت</label><input id="mcCity" maxlength="60" autocomplete="address-level2" placeholder="مثلاً شیراز" required>` : ''}
-      <button class="btn btn-gold medora-auth-submit" type="submit">${isRegister ? 'ثبت‌نام و ادامه' : 'ورود به حساب'}</button>
-      <button class="medora-auth-switch" type="button" id="medoraAuthSwitch">${isRegister ? 'قبلاً ثبت‌نام کرده‌ام؛ ورود' : 'حساب ندارم؛ ثبت‌نام'}</button>
-      <p class="medora-auth-error" id="medoraAuthError" aria-live="polite"></p></form>`;
+        ${isRegister ? `<label for="mcFullName">نام و نام خانوادگی</label><input id="mcFullName" maxlength="100" autocomplete="name" placeholder="نام و نام خانوادگی" required>` : ''}
+        <label for="mcPhone">شماره تلفن</label>
+        <input id="mcPhone" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="مثلاً 09123456789" required>
+        ${isRegister ? `
+          <label for="mcNationalId">کد ملی</label>
+          <input id="mcNationalId" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="۱۰ رقم کد ملی" required>
+          <label for="mcCity">شهر محل سکونت</label>
+          <input id="mcCity" maxlength="60" autocomplete="address-level2" placeholder="مثلاً شیراز" required>
+        ` : ''}
+        <button class="btn btn-gold medora-auth-submit" type="submit">${isRegister ? 'ثبت‌نام و ادامه' : 'ورود به حساب'}</button>
+        <button class="medora-auth-switch" type="button" id="medoraAuthSwitch">${isRegister ? 'قبلاً ثبت‌نام کرده‌ام؛ ورود' : 'حساب ندارم؛ ثبت‌نام'}</button>
+        <p class="medora-auth-error" id="medoraAuthError" aria-live="polite"></p>
+      </form>`;
   }
+
   function bindDigitInput(el, max) {
     if (!el) return;
-    el.addEventListener('input', () => { el.value = digitsOnly(el.value).slice(0, max); });
+    el.addEventListener('input', () => {
+      el.value = digitsOnly(el.value).slice(0, max);
+    });
   }
+
   function openCustomerAccess(mode = 'register', fromCheckout = false) {
     if (customer && !fromCheckout) {
-      showCustomerModal('حساب کاربری شما', `<div class="medora-order-success"><h3>${escText(customer.full_name)}</h3><p dir="ltr">${escText(customer.phone)}</p><p>${escText(customer.city||'')}</p><button type="button" class="btn btn-line" id="medoraMenuLogout">خروج از حساب کاربری</button></div>`, true);
-      $('medoraMenuLogout').addEventListener('click',()=>{saveCustomer(null);closeCustomerModal();});
+      showCustomerModal('حساب کاربری شما', `
+        <div class="medora-order-success">
+          <h3>${escText(customer.full_name)}</h3>
+          <p dir="ltr">${escText(customer.phone)}</p>
+          <p>${escText(customer.city || '')}</p>
+          <button type="button" class="btn btn-line" id="medoraMenuLogout">خروج از حساب کاربری</button>
+        </div>`, true);
+
+      $('medoraMenuLogout').addEventListener('click', () => {
+        saveCustomer(null);
+        closeCustomerModal();
+      });
       return;
     }
+
     if (fromCheckout) pendingCheckout = true;
+
     showCustomerModal(mode === 'login' ? 'ورود مشتریان' : 'ثبت‌نام مشتریان', accessForm(mode), true);
     bindDigitInput($('mcPhone'), 11);
     bindDigitInput($('mcNationalId'), 10);
-    $('medoraAuthSwitch').addEventListener('click', () => openCustomerAccess(mode === 'register' ? 'login' : 'register', pendingCheckout));
+
+    $('medoraAuthSwitch').addEventListener('click', () => {
+      openCustomerAccess(mode === 'register' ? 'login' : 'register', pendingCheckout);
+    });
+
     $('medoraCustomerForm').addEventListener('submit', submitCustomerAccess);
   }
+
   async function submitCustomerAccess(event) {
     event.preventDefault();
+
     const form = event.currentTarget;
     const mode = form.dataset.mode;
     const phone = digitsOnly($('mcPhone').value);
     const errorHost = $('medoraAuthError');
     const button = form.querySelector('button[type="submit"]');
-    if (!/^\d{11}$/.test(phone)) { errorHost.textContent = 'شماره تلفن باید دقیقاً ۱۱ رقم و فقط شامل عدد باشد.'; return; }
+
+    if (!/^\d{11}$/.test(phone)) {
+      errorHost.textContent = 'شماره تلفن باید دقیقاً ۱۱ رقم و فقط شامل عدد باشد.';
+      return;
+    }
+
     let args;
     let rpcName;
+
     if (mode === 'register') {
       const fullName = $('mcFullName').value.trim().replace(/\s+/g, ' ');
       const nationalId = digitsOnly($('mcNationalId').value);
       const city = $('mcCity').value.trim();
-      if (fullName.length < 3) { errorHost.textContent = 'نام و نام خانوادگی را کامل وارد کنید.'; return; }
-      if (!/^\d{10}$/.test(nationalId)) { errorHost.textContent = 'کد ملی باید دقیقاً ۱۰ رقم و فقط شامل عدد باشد.'; return; }
-      if (city.length < 2) { errorHost.textContent = 'نام شهر محل سکونت را وارد کنید.'; return; }
+
+      if (fullName.length < 3) {
+        errorHost.textContent = 'نام و نام خانوادگی را کامل وارد کنید.';
+        return;
+      }
+      if (!/^\d{10}$/.test(nationalId)) {
+        errorHost.textContent = 'کد ملی باید دقیقاً ۱۰ رقم و فقط شامل عدد باشد.';
+        return;
+      }
+      if (city.length < 2) {
+        errorHost.textContent = 'نام شهر محل سکونت را وارد کنید.';
+        return;
+      }
+
       args = {p_full_name:fullName,p_phone:phone,p_national_id:nationalId,p_city:city};
       rpcName = 'medora_register_customer';
     } else {
-      args = {p_phone:phone}; rpcName = 'medora_customer_login';
+      args = {p_phone:phone};
+      rpcName = 'medora_customer_login';
     }
-    if (!window.supabase || typeof supabaseClient === 'undefined' || !supabaseClient) { errorHost.textContent = 'اتصال پایگاه داده برقرار نیست.'; return; }
-    button.disabled = true; button.textContent = mode === 'register' ? 'در حال ثبت‌نام…' : 'در حال ورود…';
+
+    if (!window.supabase || typeof supabaseClient === 'undefined' || !supabaseClient) {
+      errorHost.textContent = 'اتصال پایگاه داده برقرار نیست.';
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = mode === 'register' ? 'در حال ثبت‌نام…' : 'در حال ورود…';
+
     try {
       const {data,error} = await supabaseClient.rpc(rpcName,args);
       if (error) throw error;
-      if (!data || !data.id) throw new Error(mode === 'login' ? 'با این شماره تلفن حسابی پیدا نشد؛ ابتدا ثبت‌نام کنید.' : 'اطلاعات حساب دریافت نشد.');
-      saveCustomer({id:data.id,full_name:data.full_name,phone:data.phone,city:data.city});
+      if (!data || !data.id) {
+        throw new Error(mode === 'login'
+          ? 'با این شماره تلفن حسابی پیدا نشد؛ ابتدا ثبت‌نام کنید.'
+          : 'اطلاعات حساب دریافت نشد.');
+      }
+
+      saveCustomer({
+        id:data.id,
+        full_name:data.full_name,
+        phone:data.phone,
+        city:data.city
+      });
+
       closeCustomerModal();
-      if (pendingCheckout) { pendingCheckout = false; window.openCart(); }
-      else alert(mode === 'register' ? 'ثبت‌نام با موفقیت انجام شد.' : 'با موفقیت وارد حساب شدید.');
+
+      if (pendingCheckout) {
+        pendingCheckout = false;
+        window.openCart();
+      } else {
+        alert(mode === 'register' ? 'ثبت‌نام با موفقیت انجام شد.' : 'با موفقیت وارد حساب شدید.');
+      }
     } catch (error) {
       errorHost.textContent = error.message || 'عملیات انجام نشد. دوباره تلاش کنید.';
-      button.disabled = false; button.textContent = mode === 'register' ? 'ثبت‌نام و ادامه' : 'ورود به حساب';
+      button.disabled = false;
+      button.textContent = mode === 'register' ? 'ثبت‌نام و ادامه' : 'ورود به حساب';
     }
   }
 
   window.openCustomerAccess = openCustomerAccess;
   window.openCustomerNotifications = openCustomerNotifications;
+
   window.openCart = function () {
-    if (!customer) { pendingCheckout = true; openCustomerAccess('register', true); return; }
+    if (!customer) {
+      pendingCheckout = true;
+      openCustomerAccess('register', true);
+      return;
+    }
+
     if (typeof originalOpenCart === 'function') originalOpenCart();
     setTimeout(enhanceCartModal, 0);
   };
+
   window.openMyOrders = openCustomerOrders;
+
   const floatingProjectsButton = $('moCartFloat');
   if (floatingProjectsButton) floatingProjectsButton.onclick = window.openCart;
 
   function tehranDateKey(offset = 0) {
-    const parts = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone:'Asia/Tehran',
+      year:'numeric',
+      month:'2-digit',
+      day:'2-digit'
+    }).formatToParts(new Date());
+
     const val = Object.fromEntries(parts.map(p => [p.type,p.value]));
     const base = Date.UTC(Number(val.year), Number(val.month)-1, Number(val.day)) + offset*86400000;
     const d = new Date(base);
+
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
   }
+
   function jalaliLabel(key) {
     const date = new Date(`${key}T12:00:00+03:30`);
-    try { return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {weekday:'long',day:'numeric',month:'long',timeZone:'Asia/Tehran'}).format(date); }
-    catch { return date.toLocaleDateString('fa-IR'); }
-  }
-  async function loadCalendar() {
-    const host = $('medoraBookingCalendar'); if (!host) return;
-    const start = tehranDateKey(1);
-    host.innerHTML = '<p class="medora-calendar-loading">در حال دریافت تاریخ‌های رزروشده…</p>';
     try {
-      const {data,error} = await supabaseClient.rpc('medora_get_reserved_dates',{p_start_date:start,p_days:10});
-      if (error) throw error;
-      reservedDates = new Set((data || []).map(x => x.reserved_date));
-      if (selectedBookingDate && reservedDates.has(selectedBookingDate)) selectedBookingDate = '';
-      const days = Array.from({length:10},(_,i)=>tehranDateKey(i+1));
-      host.innerHTML = `<div class="medora-calendar-grid">${days.map((key,i)=>{
-        const locked = reservedDates.has(key);
-        const active = selectedBookingDate === key;
-        return `<button type="button" class="medora-day ${locked?'is-reserved':''} ${active?'is-selected':''}" data-booking-date="${key}" ${locked?'disabled':''}><span class="medora-day-index">روز ${(i+1).toLocaleString('fa-IR')}</span><b>${jalaliLabel(key)}</b><small>${locked?'🔒 رزرو شده':'قابل رزرو'}</small></button>`;
-      }).join('')}</div><p class="medora-calendar-hint">هر تاریخ فقط برای یک سفارش قابل رزرو است.</p>`;
-      host.querySelectorAll('[data-booking-date]').forEach(button => button.addEventListener('click', () => {
-        selectedBookingDate = button.dataset.bookingDate;
-        host.querySelectorAll('.medora-day').forEach(day => day.classList.toggle('is-selected',day.dataset.bookingDate===selectedBookingDate));
-      }));
-    } catch (error) {
-      host.innerHTML = `<p class="medora-calendar-error">تقویم در دسترس نیست: ${escText(error.message)}<br>ابتدا فایل SQL همراه بسته را در Supabase اجرا کنید.</p>`;
+      return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        weekday:'long',
+        day:'numeric',
+        month:'long',
+        timeZone:'Asia/Tehran'
+      }).format(date);
+    } catch {
+      return date.toLocaleDateString('fa-IR');
     }
   }
+
+  function getReservedForDate(date) {
+    return reservedSlots.get(date) || new Set();
+  }
+
+  function isSlotReserved(date, slot) {
+    const slots = getReservedForDate(date);
+    return slots.has('legacy') || slots.has(slot);
+  }
+
+  function isDateFullyReserved(date) {
+    const slots = getReservedForDate(date);
+    return slots.has('legacy') || (slots.has('morning') && slots.has('evening'));
+  }
+
+  function renderBookingCalendar(host) {
+    const days = Array.from({length:10}, (_,i) => tehranDateKey(i+1));
+
+    host.innerHTML = `
+      <div class="medora-calendar-grid">
+        ${days.map((key,i) => {
+          const locked = isDateFullyReserved(key);
+          const active = selectedBookingDate === key;
+
+          return `
+            <button type="button"
+              class="medora-day ${locked ? 'is-reserved' : ''} ${active ? 'is-selected' : ''}"
+              data-booking-date="${key}" ${locked ? 'disabled' : ''}>
+              <span class="medora-day-index">روز ${(i+1).toLocaleString('fa-IR')}</span>
+              <b>${jalaliLabel(key)}</b>
+              <small>${locked ? '🔒 تکمیل ظرفیت' : 'انتخاب تاریخ'}</small>
+            </button>`;
+        }).join('')}
+      </div>
+      <div id="medoraBookingSlots">
+        ${selectedBookingDate ? renderBookingSlots() : '<p class="medora-calendar-hint">ابتدا یک تاریخ را انتخاب کنید تا بازه‌های زمانی نمایش داده شوند.</p>'}
+      </div>
+      <p class="medora-calendar-hint">هر تاریخ دو بازه زمانی مستقل دارد؛ با رزرو یک بازه، بازه دیگر همچنان قابل انتخاب است.</p>`;
+
+    host.querySelectorAll('[data-booking-date]').forEach(button => {
+      button.addEventListener('click', () => {
+        selectedBookingDate = button.dataset.bookingDate;
+        selectedBookingSlot = '';
+        renderBookingCalendar(host);
+      });
+    });
+
+    host.querySelectorAll('[data-booking-slot]').forEach(button => {
+      button.addEventListener('click', () => {
+        if (button.disabled) return;
+        selectedBookingSlot = button.dataset.bookingSlot;
+        renderBookingCalendar(host);
+      });
+    });
+  }
+
+  function renderBookingSlots() {
+    const slots = ['morning','evening'];
+
+    return `
+      <div class="medora-slot-panel">
+        <h4>بازه زمانی ${jalaliLabel(selectedBookingDate)}</h4>
+        <div class="medora-slot-grid">
+          ${slots.map(slot => {
+            const locked = isSlotReserved(selectedBookingDate, slot);
+            const active = selectedBookingSlot === slot;
+
+            return `
+              <button type="button"
+                class="medora-slot ${locked ? 'is-reserved' : ''} ${active ? 'is-selected' : ''}"
+                data-booking-slot="${slot}" ${locked ? 'disabled' : ''}>
+                <b>${SLOT_LABELS[slot]}</b>
+                <span dir="ltr">${SLOT_TIMES[slot]}</span>
+                <small>${locked ? '🔒 رزرو شده' : active ? '✓ انتخاب شده' : 'قابل رزرو'}</small>
+              </button>`;
+          }).join('')}
+        </div>
+        ${selectedBookingSlot
+          ? `<p class="medora-calendar-hint">زمان انتخاب‌شده: <b>${SLOT_LABELS[selectedBookingSlot]} (${SLOT_TIMES[selectedBookingSlot]})</b></p>`
+          : '<p class="medora-calendar-hint">یکی از بازه‌های آزاد را انتخاب کنید.</p>'}
+      </div>`;
+  }
+
+  async function loadCalendar() {
+    const host = $('medoraBookingCalendar');
+    if (!host) return;
+
+    const start = tehranDateKey(1);
+    host.innerHTML = '<p class="medora-calendar-loading">در حال دریافت تاریخ‌ها و ساعت‌های رزروشده…</p>';
+
+    try {
+      const {data,error} = await supabaseClient.rpc('medora_get_reserved_slots', {
+        p_start_date:start,
+        p_days:10
+      });
+
+      if (error) throw error;
+
+      reservedSlots = new Map();
+
+      (data || []).forEach(item => {
+        const date = item.reserved_date;
+        if (!reservedSlots.has(date)) reservedSlots.set(date, new Set());
+        reservedSlots.get(date).add(item.reserved_slot);
+      });
+
+      if (selectedBookingDate && isDateFullyReserved(selectedBookingDate)) {
+        selectedBookingDate = '';
+        selectedBookingSlot = '';
+      } else if (selectedBookingDate && selectedBookingSlot && isSlotReserved(selectedBookingDate, selectedBookingSlot)) {
+        selectedBookingSlot = '';
+      }
+
+      renderBookingCalendar(host);
+    } catch (error) {
+      host.innerHTML = `
+        <p class="medora-calendar-error">
+          تقویم در دسترس نیست: ${escText(error.message)}
+          <br>اتصال تابع جدید رزرو را در Supabase بررسی کنید.
+        </p>`;
+    }
+  }
+
   function enhanceCartModal() {
     const checkout = document.querySelector('#moCartModal .mo-checkout');
     if (!checkout || !customer || $('medoraBookingCalendar')) return;
-    const name = $('moCustomerName'), phone = $('moCustomerPhone');
-    if (name) { name.value = customer.full_name; name.style.display='none'; const l=name.previousElementSibling; if(l?.tagName==='LABEL')l.style.display='none'; }
-    if (phone) { phone.value = customer.phone; phone.style.display='none'; const l=phone.previousElementSibling; if(l?.tagName==='LABEL')l.style.display='none'; }
+
+    const name = $('moCustomerName');
+    const phone = $('moCustomerPhone');
+
+    if (name) {
+      name.value = customer.full_name;
+      name.style.display = 'none';
+      const label = name.previousElementSibling;
+      if (label?.tagName === 'LABEL') label.style.display = 'none';
+    }
+
+    if (phone) {
+      phone.value = customer.phone;
+      phone.style.display = 'none';
+      const label = phone.previousElementSibling;
+      if (label?.tagName === 'LABEL') label.style.display = 'none';
+    }
+
     const button = $('moSubmitOrder');
-    const box = document.createElement('div'); box.className='medora-checkout-extra';
-    box.innerHTML = `<div class="medora-customer-summary"><span>ثبت سفارش برای</span><b>${escText(customer.full_name)}</b><small dir="ltr">${escText(customer.phone)}</small></div><h3>انتخاب تاریخ رزرو</h3><p class="medora-calendar-subtitle">یک تاریخ آزاد از ۱۰ روز آینده انتخاب کنید.</p><div id="medoraBookingCalendar"></div>`;
-    checkout.insertBefore(box,button);
-    if (button) button.textContent='ثبت سفارش و دریافت فاکتور';
+    const box = document.createElement('div');
+    box.className = 'medora-checkout-extra';
+
+    box.innerHTML = `
+      <div class="medora-customer-summary">
+        <span>ثبت سفارش برای</span>
+        <b>${escText(customer.full_name)}</b>
+        <small dir="ltr">${escText(customer.phone)}</small>
+      </div>
+      <h3>انتخاب تاریخ و ساعت رزرو</h3>
+      <p class="medora-calendar-subtitle">یک تاریخ از ۱۰ روز آینده و سپس یکی از بازه‌های زمانی آزاد را انتخاب کنید.</p>
+      <div id="medoraBookingCalendar"></div>`;
+
+    checkout.insertBefore(box, button);
+
+    if (button) button.textContent = 'ثبت سفارش و دریافت فاکتور';
+
     loadCalendar();
   }
+
   async function submitCustomerOrder(button) {
-    if (!customer) { pendingCheckout=true; openCustomerAccess('register',true); return; }
-    if (typeof supabaseClient === 'undefined' || !supabaseClient) { alert('اتصال پایگاه داده برقرار نیست.'); return; }
-    const cart = (()=>{try{return JSON.parse(localStorage.getItem('medora_cart_v1')||'[]')}catch{return []}})();
-    if (!cart.length) { alert('هنوز پروژه‌ای انتخاب نکرده‌اید.'); return; }
-    if (!selectedBookingDate) { alert('لطفاً یک تاریخ آزاد در تقویم انتخاب کنید.'); return; }
-    if (reservedDates.has(selectedBookingDate)) { alert('این تاریخ به‌تازگی رزرو شده است. یک تاریخ دیگر انتخاب کنید.'); await loadCalendar(); return; }
-    const items = cart.map(x=>({service_id:x.service_id,service_name:x.service_name,package_name:x.package_name,unit_price:Number(x.unit_price||0),description:x.description||''}));
-    const total = items.reduce((sum,item)=>sum+item.unit_price,0);
-    button.disabled=true; button.textContent='در حال ثبت سفارش…';
+    if (!customer) {
+      pendingCheckout = true;
+      openCustomerAccess('register', true);
+      return;
+    }
+
+    if (typeof supabaseClient === 'undefined' || !supabaseClient) {
+      alert('اتصال پایگاه داده برقرار نیست.');
+      return;
+    }
+
+    const cart = (() => {
+      try {
+        return JSON.parse(localStorage.getItem('medora_cart_v1') || '[]');
+      } catch {
+        return [];
+      }
+    })();
+
+    if (!cart.length) {
+      alert('هنوز پروژه‌ای انتخاب نکرده‌اید.');
+      return;
+    }
+
+    if (!selectedBookingDate) {
+      alert('لطفاً یک تاریخ آزاد در تقویم انتخاب کنید.');
+      return;
+    }
+
+    if (!selectedBookingSlot) {
+      alert('لطفاً بازه زمانی صبح یا عصر را انتخاب کنید.');
+      return;
+    }
+
+    if (isDateFullyReserved(selectedBookingDate) || isSlotReserved(selectedBookingDate, selectedBookingSlot)) {
+      alert('این بازه زمانی به‌تازگی رزرو شده است. لطفاً زمان دیگری انتخاب کنید.');
+      selectedBookingSlot = '';
+      await loadCalendar();
+      return;
+    }
+
+    const items = cart.map(x => ({
+      service_id:x.service_id,
+      service_name:x.service_name,
+      package_name:x.package_name,
+      unit_price:Number(x.unit_price || 0),
+      description:x.description || ''
+    }));
+
+    const total = items.reduce((sum,item) => sum + item.unit_price, 0);
+
+    button.disabled = true;
+    button.textContent = 'در حال ثبت سفارش…';
+
     try {
-      const {data,error} = await supabaseClient.rpc('medora_create_customer_order',{
-        p_customer_id:customer.id,p_customer_phone:customer.phone,p_booking_date:selectedBookingDate,p_items:items,p_total:total
+      const {data,error} = await supabaseClient.rpc('medora_create_customer_order_with_slot', {
+        p_customer_id:customer.id,
+        p_customer_phone:customer.phone,
+        p_booking_date:selectedBookingDate,
+        p_booking_slot:selectedBookingSlot,
+        p_items:items,
+        p_total:total
       });
+
       if (error) throw error;
+
+      const orderDate = selectedBookingDate;
+      const orderSlot = selectedBookingSlot;
+
       localStorage.removeItem('medora_cart_v1');
-      try { window.dispatchEvent(new StorageEvent('storage',{key:'medora_cart_v1',newValue:null})); } catch {}
-      const float = $('moCartFloat'); if (float) float.innerHTML='پروژه‌های من <span>۰</span>';
-      if (typeof window.closeOrderModal==='function') window.closeOrderModal('moCartModal');
-      selectedBookingDate='';
-      showOrderSuccess(data, items, total);
+
+      try {
+        window.dispatchEvent(new StorageEvent('storage', {
+          key:'medora_cart_v1',
+          newValue:null
+        }));
+      } catch {}
+
+      const float = $('moCartFloat');
+      if (float) float.innerHTML = 'پروژه‌های من <span>۰</span>';
+
+      if (typeof window.closeOrderModal === 'function') {
+        window.closeOrderModal('moCartModal');
+      }
+
+      selectedBookingDate = '';
+      selectedBookingSlot = '';
+
+      showOrderSuccess({
+        ...data,
+        reserved_for:data.reserved_for || orderDate,
+        reserved_slot:data.reserved_slot || orderSlot
+      }, items, total);
+
     } catch (error) {
-      button.disabled=false; button.textContent='ثبت سفارش و دریافت فاکتور';
-      alert('ثبت سفارش انجام نشد: '+(error.message||'خطای نامشخص'));
+      button.disabled = false;
+      button.textContent = 'ثبت سفارش و دریافت فاکتور';
+
+      alert('ثبت سفارش انجام نشد: ' + (error.message || 'خطای نامشخص'));
+
       await loadCalendar();
     }
   }
+
   const cartObserver = new MutationObserver(() => {
-    if (customer && $('moCartModal') && $('moSubmitOrder') && !$('medoraBookingCalendar')) setTimeout(enhanceCartModal, 0);
+    if (customer && $('moCartModal') && $('moSubmitOrder') && !$('medoraBookingCalendar')) {
+      setTimeout(enhanceCartModal, 0);
+    }
   });
-  cartObserver.observe(document.body, {childList:true,subtree:true});
+
+  cartObserver.observe(document.body, {
+    childList:true,
+    subtree:true
+  });
 
   document.addEventListener('click', event => {
     const button = event.target.closest('#moSubmitOrder');
     if (!button) return;
-    event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
     submitCustomerOrder(button);
   }, true);
+
   function showOrderSuccess(order, items = [], total = 0) {
     const date = order.reserved_for || selectedBookingDate;
-    const lines = items.map(it=>`<li>${escText(it.service_name)} — ${escText(it.package_name)}</li>`).join('');
-    showCustomerModal('سفارش با موفقیت ثبت شد', `<div class="medora-order-success"><div class="medora-success-icon">✓</div><h3>درخواست پروژه شما ثبت شد</h3><p>شماره پیگیری: <b dir="ltr">${escText(order.invoice_no||'—')}</b></p><p>تاریخ رزرو: <b>${date?jalaliLabel(date):'—'}</b></p><p>وضعیت: در انتظار بررسی مدیر</p><div class="medora-success-items"><b>خدمات ثبت‌شده</b><ul>${lines}</ul><p>جمع برآورد اولیه: <b>${Number(total).toLocaleString('fa-IR')} تومان</b></p></div><button class="btn btn-gold" id="medoraSeeOrders">مشاهده سفارش‌های من</button></div>`, true);
-    $('medoraSeeOrders').addEventListener('click',openCustomerOrders);
+    const slot = order.reserved_slot || selectedBookingSlot;
+
+    const lines = items.map(it =>
+      `<li>${escText(it.service_name)} — ${escText(it.package_name)}</li>`
+    ).join('');
+
+    const slotText = SLOT_LABELS[slot]
+      ? `${SLOT_LABELS[slot]} (${SLOT_TIMES[slot]})`
+      : '—';
+
+    showCustomerModal('سفارش با موفقیت ثبت شد', `
+      <div class="medora-order-success">
+        <div class="medora-success-icon">✓</div>
+        <h3>درخواست پروژه شما ثبت شد</h3>
+        <p>شماره پیگیری: <b dir="ltr">${escText(order.invoice_no || '—')}</b></p>
+        <p>تاریخ رزرو: <b>${date ? jalaliLabel(date) : '—'}</b></p>
+        <p>بازه زمانی: <b>${escText(slotText)}</b></p>
+        <p>وضعیت: در انتظار بررسی مدیر</p>
+        <div class="medora-success-items">
+          <b>خدمات ثبت‌شده</b>
+          <ul>${lines}</ul>
+          <p>جمع برآورد اولیه: <b>${Number(total).toLocaleString('fa-IR')} تومان</b></p>
+        </div>
+        <button class="btn btn-gold" id="medoraSeeOrders">مشاهده سفارش‌های من</button>
+      </div>`, true);
+
+    $('medoraSeeOrders').addEventListener('click', openCustomerOrders);
   }
-  const statusLabels = {pending:'در انتظار بررسی',reviewing:'در حال بررسی',approved:'تأیید شده',in_progress:'در حال انجام',completed:'تکمیل شده',cancelled:'لغو شده'};
+
+  const statusLabels = {
+    pending:'در انتظار بررسی',
+    reviewing:'در حال بررسی',
+    approved:'تأیید شده',
+    in_progress:'در حال انجام',
+    completed:'تکمیل شده',
+    cancelled:'لغو شده'
+  };
+
   async function openCustomerOrders() {
-    if (!customer) { openCustomerAccess('login'); return; }
-    showCustomerModal('سفارش‌های من','<p>در حال دریافت سفارش‌ها…</p>',false);
+    if (!customer) {
+      openCustomerAccess('login');
+      return;
+    }
+
+    showCustomerModal('سفارش‌های من', '<p>در حال دریافت سفارش‌ها…</p>', false);
+
     const body = document.querySelector('#medoraCustomerModal .mo-body');
+
     try {
-      const {data,error} = await supabaseClient.rpc('medora_customer_get_orders',{p_phone:customer.phone});
+      const {data,error} = await supabaseClient.rpc('medora_customer_get_orders', {
+        p_phone:customer.phone
+      });
+
       if (error) throw error;
-      body.innerHTML = data?.length ? data.map(o=>`<article class="medora-customer-order"><div><b dir="ltr">${escText(o.invoice_no)}</b><span>${escText(statusLabels[o.status]||o.status)}</span></div><p>تاریخ رزرو: ${o.reserved_for?jalaliLabel(o.reserved_for):'ثبت نشده'}</p><small>${new Date(o.created_at).toLocaleString('fa-IR')}</small><div class="medora-order-lines">${(o.items||[]).map(it=>`<p><b>${escText(it.service_name)}</b> — ${escText(it.package_name)}</p>`).join('')}</div></article>`).join('') : '<p class="medora-calendar-hint">هنوز سفارشی برای حساب شما ثبت نشده است.</p>';
-    } catch (error) { body.innerHTML = `<p class="medora-calendar-error">دریافت سفارش‌ها انجام نشد: ${escText(error.message)}</p>`; }
+
+      body.innerHTML = data?.length
+        ? data.map(o => `
+          <article class="medora-customer-order">
+            <div>
+              <b dir="ltr">${escText(o.invoice_no)}</b>
+              <span>${escText(statusLabels[o.status] || o.status)}</span>
+            </div>
+            <p>تاریخ رزرو: ${o.reserved_for ? jalaliLabel(o.reserved_for) : 'ثبت نشده'}</p>
+            <small>${new Date(o.created_at).toLocaleString('fa-IR')}</small>
+            <div class="medora-order-lines">
+              ${(o.items || []).map(it => `
+                <p><b>${escText(it.service_name)}</b> — ${escText(it.package_name)}</p>
+              `).join('')}
+            </div>
+          </article>
+        `).join('')
+        : '<p class="medora-calendar-hint">هنوز سفارشی برای حساب شما ثبت نشده است.</p>';
+
+    } catch (error) {
+      body.innerHTML = `<p class="medora-calendar-error">دریافت سفارش‌ها انجام نشد: ${escText(error.message)}</p>`;
+    }
   }
+
   async function openCustomerNotifications() {
-    if (!customer) { openCustomerAccess('login'); return; }
-    showCustomerModal('اطلاع‌رسانی مدورا','<p>در حال دریافت پیام‌ها…</p>',false);
+    if (!customer) {
+      openCustomerAccess('login');
+      return;
+    }
+
+    showCustomerModal('اطلاع‌رسانی مدورا', '<p>در حال دریافت پیام‌ها…</p>', false);
+
     const body = document.querySelector('#medoraCustomerModal .mo-body');
+
     try {
-      const {data,error} = await supabaseClient.rpc('medora_customer_get_messages',{p_phone:customer.phone});
+      const {data,error} = await supabaseClient.rpc('medora_customer_get_messages', {
+        p_phone:customer.phone
+      });
+
       if (error) throw error;
-      body.innerHTML = data?.length ? data.map(m=>`<article class="medora-notice-message"><div><b>پیام از مدیر</b><small>${new Date(m.created_at).toLocaleString('fa-IR')}</small></div><p>${escText(m.message).replace(/\n/g,'<br>')}</p></article>`).join('') : '<div class="medora-empty-notices"><span>✉</span><b>پیامی ندارید</b><p>اگر مدیر برای شما پیامی ارسال کند، در همین بخش نمایش داده می‌شود.</p></div>';
-    } catch (error) { body.innerHTML = `<p class="medora-calendar-error">دریافت اطلاع‌رسانی انجام نشد: ${escText(error.message)}</p>`; }
+
+      body.innerHTML = data?.length
+        ? data.map(m => `
+          <article class="medora-notice-message">
+            <div>
+              <b>پیام از مدیر</b>
+              <small>${new Date(m.created_at).toLocaleString('fa-IR')}</small>
+            </div>
+            <p>${escText(m.message).replace(/\n/g,'<br>')}</p>
+          </article>
+        `).join('')
+        : `
+          <div class="medora-empty-notices">
+            <span>✉</span>
+            <b>پیامی ندارید</b>
+            <p>اگر مدیر برای شما پیامی ارسال کند، در همین بخش نمایش داده می‌شود.</p>
+          </div>`;
+
+    } catch (error) {
+      body.innerHTML = `<p class="medora-calendar-error">دریافت اطلاع‌رسانی انجام نشد: ${escText(error.message)}</p>`;
+    }
   }
 
   function isPrimaryAdmin() {
-    try { return typeof currentUser !== 'undefined' && String(currentUser?.email||'').toLowerCase()===PRIMARY_ADMIN; }
-    catch { return false; }
+    try {
+      return typeof currentUser !== 'undefined' &&
+        String(currentUser?.email || '').toLowerCase() === PRIMARY_ADMIN;
+    } catch {
+      return false;
+    }
   }
+
   function ensureCustomerAdminUI() {
-    const tabs = document.querySelector('.admin-tabs'), area = $('adminArea');
+    const tabs = document.querySelector('.admin-tabs');
+    const area = $('adminArea');
+
     if (!tabs || !area) return;
+
     if (!$('medoraCustomersTab')) {
-      const button = document.createElement('button'); button.id='medoraCustomersTab'; button.type='button'; button.textContent='حساب کاربری مشتریان'; button.style.display='none';
-      button.addEventListener('click',()=>{ if(!isPrimaryAdmin())return alert('فقط مدیر اصلی به حساب مشتریان دسترسی دارد.'); tab('customers',button); loadAdminCustomers(); });
+      const button = document.createElement('button');
+      button.id = 'medoraCustomersTab';
+      button.type = 'button';
+      button.textContent = 'حساب کاربری مشتریان';
+      button.style.display = 'none';
+
+      button.addEventListener('click', () => {
+        if (!isPrimaryAdmin()) {
+          return alert('فقط مدیر اصلی به حساب مشتریان دسترسی دارد.');
+        }
+
+        tab('customers', button);
+        loadAdminCustomers();
+      });
+
       tabs.appendChild(button);
-      const panel = document.createElement('div'); panel.className='admin-panel'; panel.id='panel-customers';
-      panel.innerHTML='<h3>حساب کاربری مشتریان</h3><p class="tiny">فهرست ثبت‌نام‌ها و گفت‌وگوی یک‌طرفه مدیر با مشتریان.</p><div id="medoraAdminCustomers"><p class="tiny">برای دریافت فهرست، دکمه زیر را بزنید.</p></div>';
+
+      const panel = document.createElement('div');
+      panel.className = 'admin-panel';
+      panel.id = 'panel-customers';
+      panel.innerHTML = `
+        <h3>حساب کاربری مشتریان</h3>
+        <p class="tiny">فهرست ثبت‌نام‌ها و گفت‌وگوی یک‌طرفه مدیر با مشتریان.</p>
+        <div id="medoraAdminCustomers">
+          <p class="tiny">برای دریافت فهرست، دکمه زیر را بزنید.</p>
+        </div>`;
+
       area.appendChild(panel);
     }
+
     updateCustomerAdminVisibility();
   }
+
   function updateCustomerAdminVisibility() {
-    const button=$('medoraCustomersTab'),panel=$('panel-customers');
-    const allowed=isPrimaryAdmin();
-    if(button)button.style.display=allowed?'':'none';
-    if(!allowed&&panel)panel.classList.remove('active');
+    const button = $('medoraCustomersTab');
+    const panel = $('panel-customers');
+    const allowed = isPrimaryAdmin();
+
+    if (button) button.style.display = allowed ? '' : 'none';
+    if (!allowed && panel) panel.classList.remove('active');
   }
+
   async function loadAdminCustomers() {
-    const host=$('medoraAdminCustomers'); if(!host||!isPrimaryAdmin())return;
-    host.innerHTML='<p class="tiny">در حال دریافت فهرست مشتریان…</p>';
-    const {data,error}=await supabaseClient.rpc('medora_admin_list_customers');
-    if(error){host.innerHTML=`<p class="medora-calendar-error">دریافت مشتریان انجام نشد: ${escText(error.message)}</p>`;return;}
-    if(!data?.length){host.innerHTML='<p class="tiny">هنوز مشتری‌ای ثبت‌نام نکرده است.</p>';return;}
-    host.innerHTML=data.map(c=>`<article class="medora-admin-customer"><div class="medora-admin-customer-head"><div><b>${escText(c.full_name)}</b><small dir="ltr">${escText(c.phone)}</small></div><span>${new Date(c.created_at).toLocaleDateString('fa-IR')}</span></div><div class="medora-admin-customer-data"><span>کد ملی: <b dir="ltr">${escText(c.national_id)}</b></span><span>شهر: <b>${escText(c.city)}</b></span></div><button class="btn btn-line" type="button" data-customer-chat="${escText(c.id)}">مشاهده گفتگو / ارسال پیام</button><div class="medora-admin-chat" id="medoraChat-${escText(c.id)}" hidden></div></article>`).join('');
-    host.querySelectorAll('[data-customer-chat]').forEach(button=>button.addEventListener('click',()=>{
-      const id=button.dataset.customerChat,chat=$('medoraChat-'+id);chat.hidden=!chat.hidden;if(!chat.hidden)loadAdminChat(id,chat);
-    }));
-  }
-  async function loadAdminChat(customerId,host) {
-    host.innerHTML='<p class="tiny">در حال دریافت گفتگو…</p>';
-    const {data,error}=await supabaseClient.rpc('medora_admin_get_customer_messages',{p_customer_id:customerId});
-    if(error){host.innerHTML=`<p class="medora-calendar-error">${escText(error.message)}</p>`;return;}
-    host.innerHTML=`<div class="medora-admin-chat-list">${(data||[]).map(m=>`<div class="medora-admin-chat-item"><small>${new Date(m.created_at).toLocaleString('fa-IR')}</small><p>${escText(m.message).replace(/\n/g,'<br>')}</p></div>`).join('')||'<p class="tiny">هنوز پیامی ارسال نشده است.</p>'}</div><label>پیام جدید برای مشتری</label><textarea rows="3" maxlength="3000" placeholder="متن پیام مدیر…"></textarea><button type="button" class="btn btn-gold">ارسال پیام</button>`;
-    const input=host.querySelector('textarea'),send=host.querySelector('button');
-    send.addEventListener('click',async()=>{
-      const message=input.value.trim();if(!message)return alert('متن پیام را بنویسید.');
-      send.disabled=true;send.textContent='در حال ارسال…';
-      const {error:sendError}=await supabaseClient.rpc('medora_admin_send_customer_message',{p_customer_id:customerId,p_message:message});
-      if(sendError){alert('ارسال پیام ناموفق بود: '+sendError.message);send.disabled=false;send.textContent='ارسال پیام';return;}
-      await loadAdminChat(customerId,host);
+    const host = $('medoraAdminCustomers');
+
+    if (!host || !isPrimaryAdmin()) return;
+
+    host.innerHTML = '<p class="tiny">در حال دریافت فهرست مشتریان…</p>';
+
+    const {data,error} = await supabaseClient.rpc('medora_admin_list_customers');
+
+    if (error) {
+      host.innerHTML = `<p class="medora-calendar-error">دریافت مشتریان انجام نشد: ${escText(error.message)}</p>`;
+      return;
+    }
+
+    if (!data?.length) {
+      host.innerHTML = '<p class="tiny">هنوز مشتری‌ای ثبت‌نام نکرده است.</p>';
+      return;
+    }
+
+    host.innerHTML = data.map(c => `
+      <article class="medora-admin-customer">
+        <div class="medora-admin-customer-head">
+          <div>
+            <b>${escText(c.full_name)}</b>
+            <small dir="ltr">${escText(c.phone)}</small>
+          </div>
+          <span>${new Date(c.created_at).toLocaleDateString('fa-IR')}</span>
+        </div>
+        <div class="medora-admin-customer-data">
+          <span>کد ملی: <b dir="ltr">${escText(c.national_id)}</b></span>
+          <span>شهر: <b>${escText(c.city)}</b></span>
+        </div>
+        <button class="btn btn-line" type="button" data-customer-chat="${escText(c.id)}">مشاهده گفتگو / ارسال پیام</button>
+        <div class="medora-admin-chat" id="medoraChat-${escText(c.id)}" hidden></div>
+      </article>
+    `).join('');
+
+    host.querySelectorAll('[data-customer-chat]').forEach(button => {
+      button.addEventListener('click', () => {
+        const id = button.dataset.customerChat;
+        const chat = $('medoraChat-' + id);
+
+        chat.hidden = !chat.hidden;
+
+        if (!chat.hidden) loadAdminChat(id, chat);
+      });
     });
   }
+
+  async function loadAdminChat(customerId, host) {
+    host.innerHTML = '<p class="tiny">در حال دریافت گفتگو…</p>';
+
+    const {data,error} = await supabaseClient.rpc('medora_admin_get_customer_messages', {
+      p_customer_id:customerId
+    });
+
+    if (error) {
+      host.innerHTML = `<p class="medora-calendar-error">${escText(error.message)}</p>`;
+      return;
+    }
+
+    host.innerHTML = `
+      <div class="medora-admin-chat-list">
+        ${(data || []).map(m => `
+          <div class="medora-admin-chat-item">
+            <small>${new Date(m.created_at).toLocaleString('fa-IR')}</small>
+            <p>${escText(m.message).replace(/\n/g,'<br>')}</p>
+          </div>
+        `).join('') || '<p class="tiny">هنوز پیامی ارسال نشده است.</p>'}
+      </div>
+      <label>پیام جدید برای مشتری</label>
+      <textarea rows="3" maxlength="3000" placeholder="متن پیام مدیر…"></textarea>
+      <button type="button" class="btn btn-gold">ارسال پیام</button>`;
+
+    const input = host.querySelector('textarea');
+    const send = host.querySelector('button');
+
+    send.addEventListener('click', async () => {
+      const message = input.value.trim();
+
+      if (!message) return alert('متن پیام را بنویسید.');
+
+      send.disabled = true;
+      send.textContent = 'در حال ارسال…';
+
+      const {error:sendError} = await supabaseClient.rpc('medora_admin_send_customer_message', {
+        p_customer_id:customerId,
+        p_message:message
+      });
+
+      if (sendError) {
+        alert('ارسال پیام ناموفق بود: ' + sendError.message);
+        send.disabled = false;
+        send.textContent = 'ارسال پیام';
+        return;
+      }
+
+      await loadAdminChat(customerId, host);
+    });
+  }
+
   function bindAdminPanels() {
     ensureCustomerAdminUI();
-    const oldLogin=window.adminLogin;
-    if(oldLogin && !oldLogin.__medoraCustomerWrapped){
-      const wrapped=async function(){await oldLogin();ensureCustomerAdminUI();if(isPrimaryAdmin())loadAdminCustomers();};
-      wrapped.__medoraCustomerWrapped=true;window.adminLogin=wrapped;
+
+    const oldLogin = window.adminLogin;
+
+    if (oldLogin && !oldLogin.__medoraCustomerWrapped) {
+      const wrapped = async function () {
+        await oldLogin();
+        ensureCustomerAdminUI();
+        if (isPrimaryAdmin()) loadAdminCustomers();
+      };
+
+      wrapped.__medoraCustomerWrapped = true;
+      window.adminLogin = wrapped;
     }
-    const oldRestore=window.restoreSession;
-    if(oldRestore && !oldRestore.__medoraCustomerWrapped){
-      const wrapped=async function(){await oldRestore();ensureCustomerAdminUI();if(isPrimaryAdmin())loadAdminCustomers();};
-      wrapped.__medoraCustomerWrapped=true;window.restoreSession=wrapped;
-      wrapped().catch(error=>console.warn('MEDORA customer admin session:',error));
+
+    const oldRestore = window.restoreSession;
+
+    if (oldRestore && !oldRestore.__medoraCustomerWrapped) {
+      const wrapped = async function () {
+        await oldRestore();
+        ensureCustomerAdminUI();
+        if (isPrimaryAdmin()) loadAdminCustomers();
+      };
+
+      wrapped.__medoraCustomerWrapped = true;
+      window.restoreSession = wrapped;
+
+      wrapped().catch(error => console.warn('MEDORA customer admin session:', error));
     }
-    const oldLogout=window.adminLogout;
-    if(oldLogout && !oldLogout.__medoraCustomerWrapped){
-      const wrapped=async function(){await oldLogout();updateCustomerAdminVisibility();};
-      wrapped.__medoraCustomerWrapped=true;window.adminLogout=wrapped;
+
+    const oldLogout = window.adminLogout;
+
+    if (oldLogout && !oldLogout.__medoraCustomerWrapped) {
+      const wrapped = async function () {
+        await oldLogout();
+        updateCustomerAdminVisibility();
+      };
+
+      wrapped.__medoraCustomerWrapped = true;
+      window.adminLogout = wrapped;
     }
   }
 
   document.addEventListener('click', event => {
     if (!event.target.closest('#medoraAccountArea')) {
-      const pop=$('medoraAccountPop'),toggle=$('medoraAccountToggle');
-      if(pop&&!pop.hidden){pop.hidden=true;if(toggle)toggle.setAttribute('aria-expanded','false');}
+      const pop = $('medoraAccountPop');
+      const toggle = $('medoraAccountToggle');
+
+      if (pop && !pop.hidden) {
+        pop.hidden = true;
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
+      }
     }
   });
-  document.addEventListener('DOMContentLoaded',()=>{renderAccount();bindAdminPanels();});
-  renderAccount();bindAdminPanels();
+
+  document.addEventListener('DOMContentLoaded', () => {
+    renderAccount();
+    bindAdminPanels();
+  });
+
+  renderAccount();
+  bindAdminPanels();
+
   if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth?.onAuthStateChange) {
-    supabaseClient.auth.onAuthStateChange(() => { setTimeout(() => { ensureCustomerAdminUI(); updateCustomerAdminVisibility(); if (isPrimaryAdmin()) loadAdminCustomers(); }, 0); });
+    supabaseClient.auth.onAuthStateChange(() => {
+      setTimeout(() => {
+        ensureCustomerAdminUI();
+        updateCustomerAdminVisibility();
+        if (isPrimaryAdmin()) loadAdminCustomers();
+      }, 0);
+    });
   }
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('moCartModal')&&customer)loadCalendar();});
-  window.addEventListener('focus',()=>{if($('moCartModal')&&customer)loadCalendar();});
-  if(customer && typeof originalOpenMyOrders==='function') { /* session is restored from this browser's saved customer profile */ }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && $('moCartModal') && customer) loadCalendar();
+  });
+
+  window.addEventListener('focus', () => {
+    if ($('moCartModal') && customer) loadCalendar();
+  });
+
+  if (customer && typeof originalOpenMyOrders === 'function') {
+    /* Session is restored from this browser's saved customer profile. */
+  }
 })();
