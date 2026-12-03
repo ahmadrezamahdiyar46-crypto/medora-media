@@ -248,15 +248,18 @@
   window.openCustomerNotifications = openCustomerNotifications;
 
   window.openCart = function () {
-    if (!customer) {
-      pendingCheckout = true;
-      openCustomerAccess('register', true);
-      return;
-    }
+  if (!customer) {
+    pendingCheckout = true;
+    openCustomerAccess('register', true);
+    return;
+  }
 
-    if (typeof originalOpenCart === 'function') originalOpenCart();
-    setTimeout(enhanceCartModal, 0);
-  };
+  if (typeof originalOpenCart === 'function') {
+    originalOpenCart();
+  }
+
+  scheduleCartEnhancement();
+};
 
   window.openMyOrders = openCustomerOrders;
 
