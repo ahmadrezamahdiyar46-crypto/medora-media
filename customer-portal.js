@@ -328,11 +328,11 @@ function renderBookingCalendar(host) {
         }).join('')}
       </div>
 
-      ${selectedBookingDate ? `
-        <div id="medoraBookingSlots" class="medora-slot-popover">
-          ${renderBookingSlots()}
-        </div>
-      ` : ''}
+      ${selectedBookingDate && !selectedBookingSlot ? `
+  <div id="medoraBookingSlots" class="medora-slot-popover">
+    ${renderBookingSlots()}
+  </div>
+` : ''}
     </div>
 
     <p class="medora-calendar-hint">
@@ -364,11 +364,21 @@ function renderBookingCalendar(host) {
     }
   }
 
-  host.querySelectorAll('[data-booking-date]').forEach(button => {
+    host.querySelectorAll('[data-booking-slot]').forEach(button => {
     button.addEventListener('click', () => {
-      selectedBookingDate = button.dataset.bookingDate;
-      selectedBookingSlot = '';
-      renderBookingCalendar(host);
+      if (button.disabled) return;
+
+      selectedBookingSlot = button.dataset.bookingSlot;
+
+      const popup = $('medoraBookingSlots');
+
+      if (popup) {
+        popup.classList.add('medora-slot-closing');
+
+        setTimeout(() => {
+          renderBookingCalendar(host);
+        }, 250);
+      }
     });
   });
 
