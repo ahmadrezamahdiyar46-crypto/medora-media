@@ -141,8 +141,8 @@
         <div class="medora-profile-avatar-wrap">
           <img id="medoraProfilePreview" class="medora-profile-avatar" src="${avatar || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%23232323%22/%3E%3Ccircle cx=%2250%22 cy=%2238%22 r=%2217%22 fill=%22%23c5a15b%22/%3E%3Cpath d=%22M18 91c2-20 15-30 32-30s30 10 32 30%22 fill=%22%23c5a15b%22/%3E%3C/svg%3E'}" alt="عکس پروفایل">
           <div class="medora-profile-photo-actions">
-            <label class="medora-profile-upload" for="medoraProfileGallery">انتخاب از گالری</label>
-            <label class="medora-profile-upload" for="medoraProfileCamera">گرفتن عکس با دوربین</label>
+            <button class="medora-profile-upload" id="medoraChooseGallery" type="button">انتخاب از گالری</button>
+            <button class="medora-profile-upload" id="medoraChooseCamera" type="button">گرفتن عکس با دوربین</button>
           </div>
           <input id="medoraProfileGallery" type="file" accept="image/*" hidden>
           <input id="medoraProfileCamera" type="file" accept="image/*" capture="user" hidden>
@@ -171,6 +171,8 @@
       };
       reader.readAsDataURL(file);
     };
+    $('medoraChooseGallery').addEventListener('click', () => $('medoraProfileGallery').click());
+    $('medoraChooseCamera').addEventListener('click', () => $('medoraProfileCamera').click());
     $('medoraProfileGallery').addEventListener('change', handleProfilePhoto);
     $('medoraProfileCamera').addEventListener('change', handleProfilePhoto);
     $('medoraProfileForm').addEventListener('submit', async e => {
