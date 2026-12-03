@@ -80,9 +80,24 @@
   }
 
   function renderCartButton() {
-    let b=document.getElementById('moCartFloat');
-    if(!b){b=document.createElement('button');b.id='moCartFloat';b.className='mo-cart-float';b.type='button';b.onclick=window.openCart;document.body.appendChild(b);}
-    b.innerHTML=`پروژه‌های من <span>${cart.length.toLocaleString('fa-IR')}</span>`;
+    let b = document.getElementById('moCartFloat');
+
+    if (!cart.length) {
+      if (b) b.hidden = true;
+      return;
+    }
+
+    if (!b) {
+      b = document.createElement('button');
+      b.id = 'moCartFloat';
+      b.className = 'mo-cart-float';
+      b.type = 'button';
+      b.onclick = window.openCart;
+      document.body.appendChild(b);
+    }
+
+    b.hidden = false;
+    b.innerHTML = `پروژه‌های من <span>${cart.length.toLocaleString('fa-IR')}</span>`;
   }
 
   function renderCartModal() {
