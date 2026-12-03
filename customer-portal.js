@@ -140,8 +140,12 @@
       <form id="medoraProfileForm" class="medora-profile-form">
         <div class="medora-profile-avatar-wrap">
           <img id="medoraProfilePreview" class="medora-profile-avatar" src="${avatar || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%23232323%22/%3E%3Ccircle cx=%2250%22 cy=%2238%22 r=%2217%22 fill=%22%23c5a15b%22/%3E%3Cpath d=%22M18 91c2-20 15-30 32-30s30 10 32 30%22 fill=%22%23c5a15b%22/%3E%3C/svg%3E'}" alt="عکس پروفایل">
-          <label class="medora-profile-upload" for="medoraProfilePhoto">انتخاب عکس پروفایل</label>
-          <input id="medoraProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp" capture="user" hidden>
+          <div class="medora-profile-photo-actions">
+            <label class="medora-profile-upload" for="medoraProfileGallery">انتخاب از گالری</label>
+            <label class="medora-profile-upload" for="medoraProfileCamera">گرفتن عکس با دوربین</label>
+          </div>
+          <input id="medoraProfileGallery" type="file" accept="image/*" hidden>
+          <input id="medoraProfileCamera" type="file" accept="image/*" capture="user" hidden>
         </div>
         <label>نام و نام خانوادگی</label><input id="medoraProfileName" maxlength="100" required value="${escText(customer.full_name)}">
         <label>شماره تلفن</label><input value="${escText(customer.phone)}" readonly dir="ltr">
@@ -151,16 +155,24 @@
       </form>`, true);
     bindDigitInput($('medoraProfileNationalId'), 10);
     let avatarData = avatar;
-    $('medoraProfilePhoto').addEventListener('change', async e => {
+    const handleProfilePhoto = e => {
       const file = e.target.files?.[0];
       if (!file) return;
       if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 500 * 1024) {
-        $('medoraProfileError').textContent = 'عکس باید JPG، PNG یا WebP و حداکثر ۵۰۰ کیلوبایت باشد.'; e.target.value=''; return;
+        $('medoraProfileError').textContent = 'عکس باید JPG، PNG یا WebP و حداکثر ۵۰۰ کیلوبایت باشد.';
+        e.target.value = '';
+        return;
       }
       const reader = new FileReader();
-      reader.onload = () => { avatarData = String(reader.result); $('medoraProfilePreview').src = avatarData; };
+      reader.onload = () => {
+        avatarData = String(reader.result);
+        $('medoraProfilePreview').src = avatarData;
+        $('medoraProfileError').textContent = '';
+      };
       reader.readAsDataURL(file);
-    });
+    };
+    $('medoraProfileGallery').addEventListener('change', handleProfilePhoto);
+    $('medoraProfileCamera').addEventListener('change', handleProfilePhoto);
     $('medoraProfileForm').addEventListener('submit', async e => {
       e.preventDefault();
       const fullName = $('medoraProfileName').value.trim().replace(/\s+/g,' ');
