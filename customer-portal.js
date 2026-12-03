@@ -370,44 +370,95 @@ selectedBookingSlot = button.dataset.bookingSlot;
 const popup = $('medoraBookingSlots');        
       
 if (popup) {        
-  popup.classList.add('medora-slot-closing');        
-      
-  setTimeout(() => {        
-    if (popup.isConnected) popup.remove();        
-  }, 250);        
+
+function renderBookingCalendar(host) {
+  if (!host) return;
+
+  const days = Array.from({ length: 10 }, (_, i) => tehranDateKey(i + 1));
+
+  host.innerHTML = `
+    <div class="medora-calendar-shell" id="medoraCalendarShell">
+      <div class="medora-calendar-grid">
+        ${days.map((key, i) => {
+          const locked = isDateFullyReserved(key);
+          const active = selectedBookingDate === key;
+
+          return `
+            <button
+              type="button"
+              class="medora-day ${locked ? 'is-reserved' : ''} ${active ? 'is-selected' : ''}"
+              data-booking-date="${key}"
+              ${locked ? 'disabled' : ''}>
+              <span class="medora-day-index">
+                روز ${(i + 1).toLocaleString('fa-IR')}
+              </span>
+              <b>${jalaliLabel(key)}</b>
+              <small>${locked ? '🔒 تکمیل ظرفیت' : 'انتخاب تاریخ'}</small>
+            </button>
+          `;
+        }).join('')}
+      </div>
+
+      ${selectedBookingDate ? `
+        <div id="medoraBookingSlots" class="medora-slot-popover">
+          ${renderBookingSlots()}
+        </div>
+      ` : ''}
+    </div>
+
+    <p class="medora-calendar-hint">
+      هر تاریخ دو بازه زمانی مستقل دارد؛ با رزرو یک بازه، بازه دیگر همچنان قابل انتخاب است.
+    </p>
+  `;
+
+  const shell = host.querySelector('#medoraCalendarShell');
+  const popup = host.querySelector('#medoraBookingSlots');
+
+  if (popup && shell) {
+    const selectedButton = shell.querySelector(
+      `[data-booking-date="${selectedBookingDate}"]`
+    );
+
+    if (selectedButton) {
+      const width = Math.max(180, Math.min(300, shell.clientWidth - 16));
+
+      const left = Math.max(
+        8,
+        Math.min(
+          selectedButton.offsetLeft,
+          shell.clientWidth - width - 8
+        )
+      );
+
+      popup.style.width = width + 'px';
+      popup.style.left = left + 'px';
+      popup.style.top =
+        (selectedButton.offsetTop + selectedButton.offsetHeight + 8) + 'px';
+    }
+  }
+
+  host.querySelectorAll('[data-booking-date]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (button.disabled) return;
+
+      selectedBookingDate = button.dataset.bookingDate;
+      selectedBookingSlot = '';
+
+      renderBookingCalendar(host);
+    });
+  });
+
+  host.querySelectorAll('[data-booking-slot]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (button.disabled) return;
+
+      selectedBookingSlot = button.dataset.bookingSlot;
+
+      renderBookingCalendar(host);
+    });
+  });
 }
 
-});
-});
-}
-
-function renderBookingSlots() {
-const slots = ['morning','evening'];
-
-return `        
-  <div class="medora-slot-panel">        
-    <h4>بازه زمانی ${jalaliLabel(selectedBookingDate)}</h4>        
-    <div class="medora-slot-grid">        
-      ${slots.map(slot => {        
-        const locked = isSlotReserved(selectedBookingDate, slot);        
-        const active = selectedBookingSlot === slot;        
-      
-        return `        
-          <button type="button"        
-            class="medora-slot ${locked ? 'is-reserved' : ''} ${active ? 'is-selected' : ''}"        
-            data-booking-slot="${slot}" ${locked ? 'disabled' : ''}>        
-            <b>${SLOT_LABELS[slot]}</b>        
-            <span dir="ltr">${SLOT_TIMES[slot]}</span>        
-            <small>${locked ? '🔒 رزرو شده' : active ? '✓ انتخاب شده' : 'قابل رزرو'}</small>        
-          </button>`;        
-      }).join('')}        
-    </div>        
-    ${selectedBookingSlot        
-      ? `<p class="medora-calendar-hint">زمان انتخاب‌شده: <b>${SLOT_LABELS[selectedBookingSlot]} (${SLOT_TIMES[selectedBookingSlot]})</b></p>`        
-      : '<p class="medora-calendar-hint">یکی از بازه‌های آزاد را انتخاب کنید.</p>'}        
-  </div>`;
-
-}
 
 async function loadCalendar() {
 const host = $('medoraBookingCalendar');
