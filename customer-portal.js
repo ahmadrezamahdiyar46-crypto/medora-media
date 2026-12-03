@@ -638,15 +638,19 @@ function scheduleCartEnhancement() {
   }
 
   const cartObserver = new MutationObserver(() => {
-    if (customer && $('moCartModal') && $('moSubmitOrder') && !$('medoraBookingCalendar')) {
-      setTimeout(enhanceCartModal, 0);
-    }
-  });
+  if (
+    customer &&
+    document.getElementById('moCartModal') &&
+    !document.getElementById('medoraBookingCalendar')
+  ) {
+    scheduleCartEnhancement();
+  }
+});
 
-  cartObserver.observe(document.body, {
-    childList:true,
-    subtree:true
-  });
+cartObserver.observe(document.body, {
+  childList: true,
+  subtree: true
+});
 
   document.addEventListener('click', event => {
     const button = event.target.closest('#moSubmitOrder');
