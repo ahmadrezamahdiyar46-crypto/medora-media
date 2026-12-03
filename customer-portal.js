@@ -459,47 +459,72 @@
     }
   }
 
-  function enhanceCartModal() {
-    const checkout = document.querySelector('#moCartModal .mo-checkout');
-    if (!checkout || !customer || $('medoraBookingCalendar')) return;
+  
 
-    const name = $('moCustomerName');
-    const phone = $('moCustomerPhone');
+function enhanceCartModal() {
+  const modal = document.getElementById('moCartModal');
+  if (!modal || !customer) return false;
 
-    if (name) {
-      name.value = customer.full_name;
-      name.style.display = 'none';
-      const label = name.previousElementSibling;
-      if (label?.tagName === 'LABEL') label.style.display = 'none';
-    }
+  const checkout = modal.querySelector('.mo-checkout');
+  if (!checkout) return false;
 
-    if (phone) {
-      phone.value = customer.phone;
-      phone.style.display = 'none';
-      const label = phone.previousElementSibling;
-      if (label?.tagName === 'LABEL') label.style.display = 'none';
-    }
+  if (document.getElementById('medoraBookingCalendar')) return true;
 
-    const button = $('moSubmitOrder');
-    const box = document.createElement('div');
-    box.className = 'medora-checkout-extra';
+  const name = document.getElementById('moCustomerName');
+  const phone = document.getElementById('moCustomerPhone');
+  const button = document.getElementById('moSubmitOrder');
 
-    box.innerHTML = `
-      <div class="medora-customer-summary">
-        <span>ثبت سفارش برای</span>
-        <b>${escText(customer.full_name)}</b>
-        <small dir="ltr">${escText(customer.phone)}</small>
-      </div>
-      <h3>انتخاب تاریخ و ساعت رزرو</h3>
-      <p class="medora-calendar-subtitle">یک تاریخ از ۱۰ روز آینده و سپس یکی از بازه‌های زمانی آزاد را انتخاب کنید.</p>
-      <div id="medoraBookingCalendar"></div>`;
-
-    checkout.insertBefore(box, button);
-
-    if (button) button.textContent = 'ثبت سفارش و دریافت فاکتور';
-
-    loadCalendar();
+  if (name) {
+    name.value = customer.full_name || '';
+    name.style.display = 'none';
+    const label = name.previousElementSibling;
+    if (label?.tagName === 'LABEL') label.style.display = 'none';
   }
+
+  if (phone) {
+    phone.value = customer.phone || '';
+    phone.style.display = 'none';
+    const label = phone.previousElementSibling;
+    if (label?.tagName === 'LABEL') label.style.display = 'none';
+  }
+
+  const box = document.createElement('div');
+  box.className = 'medora-checkout-extra';
+  box.innerHTML = `
+    <div class="medora-customer-summary">
+      <span>ثبت سفارش برای</span>
+      <b>${escText(customer.full_name)}</b>
+      <small dir="ltr">${escText(customer.phone)}</small>
+    </div>
+    <h3>انتخاب تاریخ و ساعت رزرو</h3>
+    <p class="medora-calendar-subtitle">
+      یک تاریخ از ۱۰ روز آینده و سپس یکی از بازه‌های زمانی آزاد را انتخاب کنید.
+    </p>
+    <div id="medoraBookingCalendar">
+      <p class="medora-calendar-loading">در حال آماده‌سازی تقویم…</p>
+    </div>`;
+
+  if (button && button.parentNode === checkout) {
+    checkout.insertBefore(box, button);
+  } else {
+    checkout.appendChild(box);
+  }
+
+  if (button) button.textContent = 'ثبت سفارش و دریافت فاکتور';
+
+  loadCalendar();
+  return true;
+}
+
+function scheduleCartEnhancement() {
+  let attempts = 0;
+  const timer = setInterval(() => {
+    attempts++;
+    if (enhanceCartModal() || attempts >= 30) {
+      clearInterval(timer);
+    }
+  }, 200);
+}
 
   async function submitCustomerOrder(button) {
     if (!customer) {
