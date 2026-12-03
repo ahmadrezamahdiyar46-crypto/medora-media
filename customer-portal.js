@@ -22,8 +22,8 @@
   };
 
   const SLOT_TIMES = {
-    morning: '۰۷:۰۰ الی ۱۴:۰۰',
-    evening: '۱۶:۰۰ الی ۲۲:۰۰'
+    morning: 'ساعت ۰۷:۰۰ الی ۱۴:۰۰',
+    evening: 'ساعت ۱۶:۰۰ الی ۲۲:۰۰'
   };
 
   const originalOpenCart = window.openCart;
