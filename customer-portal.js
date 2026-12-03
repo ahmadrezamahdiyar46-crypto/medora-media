@@ -683,6 +683,11 @@ function renderBookingCalendar(host) {
               <span>${escText(statusLabels[o.status] || o.status)}</span>
             </div>
             <p>تاریخ رزرو: ${o.reserved_for ? jalaliLabel(o.reserved_for) : 'ثبت نشده'}</p>
+<p>بازه زمانی: ${escText(
+  o.reserved_slot === 'morning' ? 'صبح الی ظهر (۰۷:۰۰ الی ۱۴:۰۰)' :
+  o.reserved_slot === 'evening' ? 'عصر الی شب (۱۶:۰۰ الی ۲۲:۰۰)' :
+  o.reserved_slot === 'legacy' ? 'رزرو قدیمی؛ بازه نامشخص' : 'ثبت نشده'
+)}</p>
             <small>${new Date(o.created_at).toLocaleString('fa-IR')}</small>
             <div class="medora-order-lines">
               ${(o.items || []).map(it => `
