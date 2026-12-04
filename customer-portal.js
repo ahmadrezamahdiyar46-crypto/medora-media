@@ -109,7 +109,7 @@
         <span class="eyebrow">MEDORA CUSTOMER</span>
         <h3>${isRegister ? 'ساخت حساب کاربری' : 'ورود به حساب کاربری'}</h3>
         <p>${isRegister ? 'اطلاعات خود را وارد کنید تا سفارش‌ها و تاریخ رزروتان در حساب شما ثبت شود.' : 'برای ورود، شماره تلفنی را وارد کنید که هنگام ثبت‌نام ثبت کرده‌اید.'}</p>
-        </div>
+         </div>
       <form id="medoraCustomerForm" class="medora-customer-form" data-mode="${mode}" novalidate>
         ${isRegister ? `<label for="mcFullName">نام و نام خانوادگی</label><input id="mcFullName" maxlength="100" autocomplete="name" placeholder="نام و نام خانوادگی" required>` : ''}
         <label for="mcPhone">شماره تلفن</label>
@@ -218,7 +218,8 @@
       });
       return;
     }
-  if (fromCheckout) pendingCheckout = true;
+
+    if (fromCheckout) pendingCheckout = true;
 
     showCustomerModal(mode === 'login' ? 'ورود مشتریان' : 'ثبت‌نام مشتریان', accessForm(mode), true);
     bindDigitInput($('mcPhone'), 11);
@@ -336,7 +337,8 @@
   };
 
   window.openMyOrders = openCustomerOrders;
-const floatingProjectsButton = $('moCartFloat');
+
+  const floatingProjectsButton = $('moCartFloat');
   if (floatingProjectsButton) floatingProjectsButton.onclick = window.openCart;
 
   function tehranDateKey(offset = 0) {
@@ -418,7 +420,6 @@ const floatingProjectsButton = $('moCartFloat');
 
     const shell = $('medoraCalendarShell');
     const popup = $('medoraBookingSlots');
-
     if (popup && shell) {
       const selectedButton = shell.querySelector(
         `[data-booking-date="${selectedBookingDate}"]`
@@ -457,272 +458,44 @@ const floatingProjectsButton = $('moCartFloat');
         const popup = $('medoraBookingSlots');
 
         if (popup) {
+          popup.classList.add('medora-slot-closing');
 
-  function ensureBookingModalStyles() {
-    if (document.getElementById('medoraBookingModalStyles')) return;
-
-    const style = document.createElement('style');
-    style.id = 'medoraBookingModalStyles';
-    style.textContent = `
-      .medora-booking-overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 999999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 18px;
-        background: rgba(0,0,0,.68);
-        backdrop-filter: blur(9px);
-        -webkit-backdrop-filter: blur(9px);
-        opacity: 0;
-        transition: opacity .22s ease;
-      }
-      .medora-booking-overlay.is-visible { opacity: 1; }
-
-      .medora-booking-dialog {
-        width: min(420px, 100%);
-        max-height: 85vh;
-        overflow-y: auto;
-        padding: 25px 20px;
-        border: 1px solid rgba(212,175,55,.42);
-        border-radius: 22px;
-        color: #f8f2df;
-        background: linear-gradient(145deg,#191714,#090909);
-        box-shadow: 0 22px 75px rgba(0,0,0,.6),
-                    0 0 30px rgba(212,175,55,.10);
-        transform: translateY(18px) scale(.97);
-        transition: transform .25s ease;
-      }
-      .medora-booking-overlay.is-visible .medora-booking-dialog {
-        transform: translateY(0) scale(1);
-      }
-      .medora-booking-dialog h3 {
-        margin: 0 0 8px;
-        color: #e6c66a;
-        font-size: 19px;
-        text-align: center;
-      }
-      .medora-booking-dialog .medora-modal-date {
-        margin: 0 0 22px;
-        color: #c9c1ad;
-        text-align: center;
-        font-size: 13px;
-      }
-      .medora-booking-dialog .medora-slot-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-      }
-      .medora-booking-dialog .medora-slot {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 9px;
-        min-height: 115px;
-        padding: 17px 9px;
-        border: 1px solid rgba(212,175,55,.35);
-        border-radius: 15px;
-        color: #f5edda;
-        background: #211e18;
-        cursor: pointer;
-        transition: .2s ease;
-      }
-      .medora-booking-dialog .medora-slot:not(:disabled):hover {
-        border-color: #e5c46b;
-        background: #302719;
-        transform: translateY(-3px);
-      }
-      .medora-booking-dialog .medora-slot.is-selected {
-        border-color: #e6c66a;
-        background: #49391e;
-      }
-      .medora-booking-dialog .medora-slot.is-reserved {
-        opacity: .42;
-        cursor: not-allowed;
-      }
-      .medora-booking-dialog .medora-slot span {
-        color: #d7bd77;
-        font-size: 13px;
-      }
-      .medora-booking-dialog .medora-slot small {
-        color: #bdb4a1;
-        font-size: 11px;
-      }
-      .medora-booking-dialog .medora-calendar-hint {
-        margin: 17px 0 0;
-        color: #c9c1ad;
-        font-size: 12px;
-        text-align: center;
-      }
-      .medora-booking-close {
-        display: block;
-        width: 100%;
-        margin-top: 20px;
-        padding: 12px;
-        border: 1px solid rgba(212,175,55,.35);
-        border-radius: 12px;
-        color: #e6c66a;
-        background: transparent;
-        cursor: pointer;
-      }
-      .medora-booking-selection {
-        margin: 14px 0;
-        padding: 12px;
-        border: 1px solid rgba(212,175,55,.25);
-        border-radius: 12px;
-        color: #e9d69f;
-        background: rgba(212,175,55,.07);
-        text-align: center;
-        font-size: 13px;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .medora-booking-overlay,
-        .medora-booking-dialog,
-        .medora-booking-dialog .medora-slot {
-          transition: none !important;
+          setTimeout(() => {
+            if (host.isConnected) renderBookingCalendar(host);
+          }, 250);
+        } else {
+          renderBookingCalendar(host);
         }
-      }
-    `;
-    document.head.appendChild(style);
-  }
-
-  function closeBookingSlotModal() {
-    const overlay = document.getElementById('medoraBookingSlotModal');
-    if (!overlay) return;
-
-    overlay.classList.remove('is-visible');
-    setTimeout(() => overlay.remove(), 230);
-  }
-
-  function showBookingSlotModal() {
-    if (!selectedBookingDate) return;
-
-    ensureBookingModalStyles();
-    closeBookingSlotModal();
-
-    const overlay = document.createElement('div');
-    overlay.id = 'medoraBookingSlotModal';
-    overlay.className = 'medora-booking-overlay';
-
-    overlay.innerHTML = `
-      <div class="medora-booking-dialog" role="dialog"
-           aria-modal="true" aria-label="انتخاب ساعت رزرو">
-        <h3>انتخاب بازه زمانی</h3>
-        <p class="medora-modal-date">${jalaliLabel(selectedBookingDate)}</p>
-        ${renderBookingSlots()}
-        <button type="button" class="medora-booking-close">
-          بستن پنجره
-        </button>
-      </div>
-    `;
-
-    document.body.appendChild(overlay);
-
-    requestAnimationFrame(() => overlay.classList.add('is-visible'));
-
-    overlay.addEventListener('click', event => {
-      if (event.target === overlay ||
-          event.target.closest('.medora-booking-close')) {
-        closeBookingSlotModal();
-      }
-    });
-
-    overlay.querySelectorAll('[data-booking-slot]').forEach(button => {
-      button.addEventListener('click', () => {
-        if (button.disabled) return;
-
-        selectedBookingSlot = button.dataset.bookingSlot;
-        closeBookingSlotModal();
-
-        const host = document.getElementById('medoraBookingCalendar');
-        if (host) renderBookingCalendar(host);
       });
     });
-  }
-
-  function renderBookingCalendar(host) {
-    if (!host) return;
-
-    const days = Array.from({length:10}, (_,i) => tehranDateKey(i+1));
-
-    host.innerHTML = `
-      <div class="medora-calendar-shell" id="medoraCalendarShell">
-        <div class="medora-calendar-grid">
-          ${days.map((key,i) => {
-            const locked = isDateFullyReserved(key);
-            const active = selectedBookingDate === key;
-
-            return `
-              <button type="button"
-                class="medora-day ${locked ? 'is-reserved' : ''} ${active ? 'is-selected' : ''}"
-                data-booking-date="${key}" ${locked ? 'disabled' : ''}>
-                <span class="medora-day-index">روز ${(i+1).toLocaleString('fa-IR')}</span>
-                <b>${jalaliLabel(key)}</b>
-                <small>${locked ? '🔒 تکمیل ظرفیت' : 'انتخاب تاریخ'}</small>
-              </button>`;
-          }).join('')}
-        </div>
-
-        ${selectedBookingDate ? `
-          <div class="medora-booking-selection">
-            <div>تاریخ انتخاب‌شده: <b>${jalaliLabel(selectedBookingDate)}</b></div>
-            ${selectedBookingSlot
-              ? `<div style="margin-top:7px">زمان انتخاب‌شده: <b>${SLOT_LABELS[selectedBookingSlot]} (${SLOT_TIMES[selectedBookingSlot]})</b></div>`
-              : `<div style="margin-top:7px">هنوز بازه زمانی انتخاب نشده است.</div>`}
-            <button type="button" id="medoraChangeBookingSlot"
-              style="margin-top:10px;padding:7px 14px;border:1px solid #c9a84c;border-radius:9px;background:transparent;color:#e6c66a;cursor:pointer">
-              ${selectedBookingSlot ? 'تغییر ساعت' : 'انتخاب ساعت'}
-            </button>
-          </div>
-        ` : ''}
-      </div>
-
-      <p class="medora-calendar-hint">
-        هر تاریخ دو بازه زمانی مستقل دارد؛ با رزرو یک بازه، بازه دیگر همچنان قابل انتخاب است.
-      </p>`;
-
-    host.querySelectorAll('[data-booking-date]').forEach(button => {
-      button.addEventListener('click', () => {
-        if (button.disabled) return;
-
-        selectedBookingDate = button.dataset.bookingDate;
-        selectedBookingSlot = '';
-        renderBookingCalendar(host);
-        showBookingSlotModal();
-      });
-    });
-
-    const changeButton = host.querySelector('#medoraChangeBookingSlot');
-    if (changeButton) {
-      changeButton.addEventListener('click', showBookingSlotModal);
-    }
   }
 
   function renderBookingSlots() {
     const slots = ['morning','evening'];
 
     return `
-      <div class="medora-slot-grid">
-        ${slots.map(slot => {
-          const locked = isSlotReserved(selectedBookingDate, slot);
-          const active = selectedBookingSlot === slot;
+      <div class="medora-slot-panel">
+        <h4>بازه زمانی ${jalaliLabel(selectedBookingDate)}</h4>
+        <div class="medora-slot-grid">
+          ${slots.map(slot => {
+            const locked = isSlotReserved(selectedBookingDate, slot);
+            const active = selectedBookingSlot === slot;
 
-          return `
-            <button type="button"
-              class="medora-slot ${locked ? 'is-reserved' : ''} ${active ? 'is-selected' : ''}"
-              data-booking-slot="${slot}" ${locked ? 'disabled' : ''}>
-              <b>${SLOT_LABELS[slot]}</b>
-              <span dir="ltr">${SLOT_TIMES[slot]}</span>
-              <small>${locked ? '🔒 رزرو شده' : active ? '✓ انتخاب شده' : 'قابل رزرو'}</small>
-            </button>`;
-        }).join('')}
-      </div>
-      <p class="medora-calendar-hint">
-        یکی از بازه‌های آزاد را انتخاب کنید.
-      </p>`;
+            return `
+              <button type="button"
+                class="medora-slot ${locked ? 'is-reserved' : ''} ${active ? 'is-selected' : ''}"
+                data-booking-slot="${slot}" ${locked ? 'disabled' : ''}>
+                <b>${SLOT_LABELS[slot]}</b>
+                <span dir="ltr">${SLOT_TIMES[slot]}</span>
+                <small>${locked ? '🔒 رزرو شده' : active ? '✓ انتخاب شده' : 'قابل رزرو'}</small>
+              </button>`;
+          }).join('')}
+        </div>
+        ${selectedBookingSlot
+          ? `<p class="medora-calendar-hint">زمان انتخاب‌شده: <b>${SLOT_LABELS[selectedBookingSlot]} (${SLOT_TIMES[selectedBookingSlot]})</b></p>`
+          : '<p class="medora-calendar-hint">یکی از بازه‌های آزاد را انتخاب کنید.</p>'}
+      </div>`;
   }
-
     async function loadCalendar() {
     const host = $('medoraBookingCalendar');
     if (!host) return;
@@ -797,7 +570,6 @@ const floatingProjectsButton = $('moCartFloat');
       <h3>انتخاب تاریخ و ساعت رزرو</h3>
       <p class="medora-calendar-subtitle">یک تاریخ از ۱۰ روز آینده و سپس یکی از بازه‌های زمانی آزاد را انتخاب کنید.</p>
       <div id="medoraBookingCalendar"></div>`;
-
     checkout.insertBefore(box, button);
 
     if (button) button.textContent = 'ثبت سفارش و دریافت فاکتور';
@@ -822,7 +594,7 @@ const floatingProjectsButton = $('moCartFloat');
         return JSON.parse(localStorage.getItem('medora_cart_v1') || '[]');
       } catch {
         return [];
-        }
+      }
     })();
 
     if (!cart.length) {
@@ -965,7 +737,6 @@ const floatingProjectsButton = $('moCartFloat');
 
     $('medoraSeeOrders').addEventListener('click', openCustomerOrders);
   }
-
   const statusLabels = {
     pending:'در انتظار بررسی',
     reviewing:'در حال بررسی',
@@ -991,6 +762,7 @@ const floatingProjectsButton = $('moCartFloat');
       });
 
       if (error) throw error;
+
       body.innerHTML = data?.length
         ? data.map(o => `
           <article class="medora-customer-order">
@@ -1163,8 +935,7 @@ async function loadAdminCustomers() {
         <span>کد ملی: <b dir="ltr">${escText(c.national_id || '-')}</b></span>
         <span>شهر: <b>${escText(c.city || '-')}</b></span>
         <span>تاریخ ثبت‌نام: <b>${new Date(c.created_at).toLocaleDateString('fa-IR')}</b></span>
-         </div>
-
+      </div>
       <button class="btn btn-line" type="button"
         data-customer-chat="${escText(c.id)}">
         مشاهده گفتگو / ارسال پیام
