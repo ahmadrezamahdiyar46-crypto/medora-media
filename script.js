@@ -1,7 +1,10 @@
 'use strict';
-const SUPABASE_URL='https://liuygqdazqgbbmpbqztz.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY='sb_publishable_ABKnCk4VouPxF_0UeJh48w_eLreFY_B';
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const SUPABASE_URL=window.MEDORA_CONFIG?.SUPABASE_URL||'';
+const SUPABASE_PUBLISHABLE_KEY=window.MEDORA_CONFIG?.SUPABASE_PUBLISHABLE_KEY||'';
+const supabaseClient=(window.supabase && SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY &&
+  !SUPABASE_PUBLISHABLE_KEY.includes('PASTE_YOUR_'))
+  ? window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY) : null;
+const onlineReady=()=>!!supabaseClient;
 const $=id=>document.getElementById(id);
 const DEFAULT_SITE={
 welcomeTitle:'به مدورا خوش آمدید',
@@ -15,7 +18,7 @@ contactTitle:'راه‌های ارتباطی',contactIntro:'برای مشاور�
 footerCopy:'© تمامی حقوق برای گروه رسانه‌ای مدورا محفوظ است.',
 phone:'09911945855',address:'شیراز، سه‌راه آستانه، پاساژ بین‌الحرمین، بلوک A',
 telegram:'https://t.me/',whatsapp:'https://wa.me/989911945855',
-addressHeading:'نشانی مدورا',phoneHeading:'ارتباط با ما',theme:'luxury'
+addressHeading:'نشانی مدورا',phoneHeading:'ارتباط با ما',theme:'luxury',animations:{welcome:true,hover:true,scroll:true}
 };
 const DEFAULT_SERVICES=[
 {id:'photo',name:'عکاسی حرفه‌ای',icon:'📸',short:'ثبت لحظه‌ها با نگاه هنری',desc:'عکاسی پرتره، مراسم، محصول و فضای کسب‌وکار.',detail:'از برنامه‌ریزی تا ثبت و انتخاب تصاویر نهایی، با توجه به نیاز و هویت بصری پروژه.',price:0,packages:[],features:['مشاوره پیش از اجرا','انتخاب و اصلاح تصاویر','تحویل فایل باکیفیت']},
@@ -29,10 +32,11 @@ let site={...DEFAULT_SITE,...safeParse(localStorage.getItem('medora_site_text'),
 let services=safeParse(localStorage.getItem('medora_services_v3'),DEFAULT_SERVICES);
 let works=safeParse(localStorage.getItem('medora_works_v3'),[]);
 let currentUser=null;
+const MEDORA_PRIMARY_ADMIN_EMAIL='ahmadrezamahdiyar74@gmail.com';
 function safeParse(raw,fallback){try{return raw?JSON.parse(raw):fallback}catch{return fallback}}
 function persistLocal(){localStorage.setItem('medora_site_text',JSON.stringify(site));localStorage.setItem('medora_services_v3',JSON.stringify(services));localStorage.setItem('medora_works_v3',JSON.stringify(works))}
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function setTheme(name){site.theme=name;document.body.dataset.theme=name==='luxury'?'':name;persistLocal();saveSettingsOnline().then(()=>alert('قالب ذخیره شد.')).catch(e=>alert('قالب در این دستگاه اعمال شد اما آنلاین ذخیره نشد: '+e.message))}
+function setTheme(name){const allowed=['luxury','silver','turquoise-light','navy-gold','charcoal-silver','minimal'];if(!allowed.includes(name))return;site.theme=name;document.body.dataset.theme=name==='luxury'?'':name;persistLocal();const status=$('themeSaveStatus');if(status)status.textContent='در حال ذخیره قالب...';saveSettingsOnline().then(()=>{if(status)status.textContent='قالب با موفقیت برای همه بازدیدکنندگان ذخیره شد.';alert('قالب سایت با موفقیت ذخیره شد.')}).catch(e=>{if(status)status.textContent='قالب فقط در این دستگاه اعمال شد؛ ذخیره آنلاین ناموفق بود.';alert('قالب در این دستگاه اعمال شد اما آنلاین ذخیره نشد: '+e.message)})}
 function applySite(){
 const keys=['welcomeTitle','welcomeText','heroLine1','heroLine2','heroDesc','servicesTitle','servicesIntro','portfolioTitle','portfolioIntro','contactTitle','contactIntro','footerCopy','phone','address','addressHeading','phoneHeading'];
 keys.forEach(k=>{const el=$(k);if(el)el.textContent=site[k]??''});
@@ -45,36 +49,116 @@ $('serviceGrid').innerHTML=services.filter(s=>s.active!==false).map(s=>`<article
 function renderWorks(){
 const shown=works.slice(0,6);
 $('portfolioStrip').innerHTML=shown.length?shown.map(w=>`<div class="work-tile">${w.type==='video'?`<video src="${esc(w.image)}" controls playsinline></video>`:(w.image?`<img src="${esc(w.image)}" alt="${esc(w.title)}">`:'')}<b>${esc(w.title)}</b></div>`).join(''):'<div class="work-tile"><b>نمونه‌کارهای مدورا</b></div><div class="work-tile"><b>عکاسی و تصویرسازی</b></div><div class="work-tile"><b>فیلم‌برداری و تولید محتوا</b></div>';
+initScrollReveal();
 }
 async function openService(id){
 const s=services.find(x=>x.id===id);if(!s)return;
+if(location.hash !== '#service-'+encodeURIComponent(id))history.pushState({medoraService:id},'', '#service-'+encodeURIComponent(id));
 const related=works.filter(w=>w.service===id);
 const prices=s.packages?.length?s.packages.map(p=>`<div class="price-item"><span>${esc(p.name)}</span><b>${Number(p.price).toLocaleString('fa-IR')} تومان</b></div>`).join(''):`<div class="price-item"><span>تعرفه این خدمت</span><b>${Number(s.price)>0?Number(s.price).toLocaleString('fa-IR')+' تومان':'برای دریافت قیمت تماس بگیرید'}</b></div>`;
 const samples=related.map(w=>`<div class="sample">${w.type==='video'?`<video src="${esc(w.image)}" controls playsinline></video>`:(w.image?`<img src="${esc(w.image)}" alt="${esc(w.title)}">`:'')}<span><b>${esc(w.title)}</b><br>${esc(w.desc||'')}</span></div>`).join('');
 $('detailContent').innerHTML=`<div class="detail-hero"><div><div class="eyebrow">خدمات تخصصی مدورا</div><h1>${esc(s.name)}</h1><p>${esc(s.detail||s.desc)}</p><a class="btn btn-gold" href="${esc(site.whatsapp)}" target="_blank" rel="noopener">درخواست مشاوره و سفارش</a></div><div class="detail-symbol">${esc(s.icon)}</div></div><div class="detail-content"><div class="detail-box"><h3>ویژگی‌ها و جزئیات خدمت</h3><ul>${(s.features||[]).map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div><div class="detail-box"><h3>تعرفه و پکیج‌ها</h3><div class="price-list">${prices}</div><p class="tiny">قیمت نهایی با توجه به جزئیات پروژه و هماهنگی با مجموعه تأیید می‌شود.</p></div></div><div class="detail-box" style="margin-top:20px"><h3>نمونه‌کارهای این بخش</h3><div class="sample-grid">${samples||'<div class="tiny">نمونه‌کارهای این بخش هنوز بارگذاری نشده‌اند.</div>'}</div></div>`;
 $('homeView').style.display='none';$('detailView').style.display='block';window.scrollTo({top:0,behavior:'smooth'});
 }
-function showHome(){$('detailView').style.display='none';$('homeView').style.display='block';setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),30)}
+function showHome(fromPopState=false){
+$('detailView').style.display='none';$('homeView').style.display='block';
+if(!fromPopState && location.hash.startsWith('#service-'))history.replaceState({},'',location.pathname+location.search);
+setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),30)
+}
 function enterSite(){$('welcome').classList.add('welcome-hide');setTimeout(()=>$('welcome').style.display='none',1000)}
 function openAdmin(){$('adminModal').classList.add('show')}
 function closeModal(id){$(id).classList.remove('show')}
-function tab(name,btn){document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));$('panel-'+name).classList.add('active')}
+function isMedoraPrimaryAdmin(){return String(currentUser?.email||'').toLowerCase()===MEDORA_PRIMARY_ADMIN_EMAIL}
+function updateAdminAccessVisibility(){
+  const button=$('adminAccessTab');
+  const panel=$('panel-access');
+  const allowed=!!currentUser&&isMedoraPrimaryAdmin();
+  if(button)button.style.display=allowed?'':'none';
+  if(panel&&!allowed)panel.classList.remove('active');
+}
+function tab(name,btn){
+  if(name==='access'&&!isMedoraPrimaryAdmin()){
+    alert('شما اجازه دسترسی به مدیریت مدیران را ندارید.');
+    return;
+  }
+  const target=$('panel-'+name);
+  if(!target||!btn)return;
+  document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));
+  target.classList.add('active');
+  if(name==='access')loadAdminAccess();
+}
 async function adminLogin(){
+if(!onlineReady()){alert('ابتدا کلید عمومی Supabase را در فایل config.js وارد کنید.');return}
 const email=$('adminEmail').value.trim(),password=$('adminPassword').value;
 if(!password){alert('رمز عبور را وارد کنید.');return}
 const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
 if(error){alert('ورود ناموفق بود. ایمیل و رمز حساب Supabase را بررسی کنید.');return}
 const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('role').eq('id',data.user.id).maybeSingle();
 if(profileError||profile?.role!=='admin'){await supabaseClient.auth.signOut();alert('این حساب در جدول profiles دسترسی مدیر ندارد.');return}
-currentUser=data.user;$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+email;
+currentUser=data.user;updateAdminAccessVisibility();$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+email;
 await loadOnlineContent();fillAdmin();renderAdminLists();await seedServicesIfEmpty();
+if(isMedoraPrimaryAdmin())await loadAdminAccess();
 }
-async function adminLogout(){await supabaseClient.auth.signOut();currentUser=null;$('adminArea').hidden=true;$('loginBox').hidden=false;$('adminPassword').value='';}
+async function adminLogout(){
+  if(onlineReady())await supabaseClient.auth.signOut();
+  currentUser=null;
+  updateAdminAccessVisibility();
+  document.querySelectorAll('.admin-tabs button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.admin-panel').forEach(x=>x.classList.remove('active'));
+  const siteTab=document.querySelector('.admin-tabs button');
+  if(siteTab)siteTab.classList.add('active');
+  if($('panel-site'))$('panel-site').classList.add('active');
+  $('adminArea').hidden=true;$('loginBox').hidden=false;$('adminPassword').value='';
+}
 async function restoreSession(){
+if(!onlineReady())return;
 const {data}=await supabaseClient.auth.getSession();if(!data.session)return;
 const user=data.session.user;
 const {data:profile}=await supabaseClient.from('profiles').select('role').eq('id',user.id).maybeSingle();
-if(profile?.role==='admin'){currentUser=user;$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+(user.email||'مدیر');fillAdmin();renderAdminLists()}
+if(profile?.role==='admin'){
+  currentUser=user;updateAdminAccessVisibility();
+  $('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+(user.email||'مدیر');
+  fillAdmin();renderAdminLists();
+  if(isMedoraPrimaryAdmin())await loadAdminAccess();
+}
+}
+async function loadAdminAccess(){
+  const list=$('adminAccessList'),notice=$('adminAccessNotice');
+  if(!list||!notice)return;
+  if(!currentUser||!isMedoraPrimaryAdmin()){
+    list.innerHTML='';
+    notice.textContent='شما اجازه مشاهده این بخش را ندارید.';
+    return;
+  }
+  list.innerHTML='';notice.textContent='در حال دریافت فهرست مدیران...';
+  const {data,error}=await supabaseClient.rpc('medora_list_admins');
+  if(error){notice.textContent='دریافت فهرست انجام نشد: '+error.message;return}
+  if(!data?.length){notice.textContent='هیچ حساب مدیری در فهرست پیدا نشد.';return}
+  notice.textContent='شما مدیر اصلی هستید و می‌توانید دسترسی مدیران دیگر را لغو کنید.';
+  data.forEach(admin=>{
+    const row=document.createElement('div');row.className='admin-item';
+    const info=document.createElement('span');
+    const email=document.createElement('b');email.textContent=admin.email||'ایمیل ثبت نشده';
+    const detail=document.createElement('small');detail.textContent='شناسه: '+admin.user_id;
+    info.append(email,document.createElement('br'),detail);row.appendChild(info);
+    if(String(admin.email||'').toLowerCase()!==MEDORA_PRIMARY_ADMIN_EMAIL){
+      const button=document.createElement('button');button.type='button';button.className='btn btn-line';button.textContent='لغو دسترسی';
+      button.addEventListener('click',()=>revokeAdminAccess(admin.user_id,admin.email));row.appendChild(button);
+    }else{
+      const label=document.createElement('span');label.className='tiny';label.textContent='مدیر اصلی';row.appendChild(label);
+    }
+    list.appendChild(row);
+  });
+}
+async function revokeAdminAccess(userId,email){
+  if(!isMedoraPrimaryAdmin()){alert('فقط مدیر اصلی می‌تواند دسترسی مدیران را لغو کند.');return}
+  if(!confirm('دسترسی مدیریتی این حساب لغو شود؟\n'+email+'\nاین حساب پس از لغو دیگر نمی‌تواند وارد پنل مدیریت شود.'))return;
+  const {error}=await supabaseClient.rpc('medora_revoke_admin',{target_user_id:userId});
+  if(error){alert('لغو دسترسی انجام نشد: '+error.message);return}
+  alert('دسترسی مدیریتی این حساب لغو شد.');
+  await loadAdminAccess();
 }
 function fillAdmin(){
 const keys=['welcomeTitle','welcomeText','heroLine1','heroLine2','heroDesc','servicesTitle','servicesIntro','portfolioTitle','portfolioIntro','contactTitle','contactIntro','footerCopy'];
@@ -82,6 +166,7 @@ keys.forEach(k=>$('e_'+k).value=site[k]||'');
 ['phone','address','telegram','whatsapp','addressHeading','phoneHeading'].forEach(k=>$('e_'+k).value=site[k]||'');
 }
 async function saveSettingsOnline(){
+if(!onlineReady())throw new Error('اتصال Supabase در config.js تنظیم نشده است.');
 const {error}=await supabaseClient.from('site_settings').upsert({id:1,content:site,updated_at:new Date().toISOString()},{onConflict:'id'});
 if(error)throw error;
 }
@@ -95,12 +180,73 @@ try{await saveSettingsOnline();persistLocal();applySite();alert('اطلاعات 
 }
 function packageLines(value){return value.split('\n').map(x=>x.trim()).filter(Boolean).map(line=>{const a=line.split('|');return{name:(a[0]||'پکیج').trim(),price:Number((a[1]||'0').replace(/[^\d]/g,''))}})}
 async function saveService(){
-const id=$('s_id').value||String(Date.now()),name=$('s_name').value.trim();if(!name){alert('نام خدمت را وارد کنید.');return}
-const item={id,name,icon:$('s_icon').value||'✦',short:$('s_short').value,desc:$('s_desc').value,detail:$('s_detail').value,price:Number($('s_price').value||0),packages:packageLines($('s_packages').value),features:$('s_features').value.split('\n').map(x=>x.trim()).filter(Boolean),active:true};
-const row={id:item.id,name:item.name,icon:item.icon,short_description:item.short,description:item.desc,detail:item.detail,price:item.price,packages:item.packages,features:item.features,active:true,updated_at:new Date().toISOString()};
-const {error}=await supabaseClient.from('services').upsert(row,{onConflict:'id'});if(error){alert('ذخیره خدمت ناموفق بود: '+error.message);return}
-const i=services.findIndex(x=>x.id===id);if(i>=0)services[i]=item;else services.push(item);
-persistLocal();renderServices();renderAdminLists();['s_id','s_name','s_icon','s_short','s_desc','s_detail','s_price','s_packages','s_features'].forEach(k=>$(k).value='');alert('خدمت در پایگاه داده آنلاین ذخیره شد.');
+  if(!onlineReady()){
+    alert('ابتدا اتصال Supabase را در config.js کامل کنید.');
+    return;
+  }
+  const oldId=$('s_id').value.trim();
+  const name=$('s_name').value.trim();
+  if(!name){
+    alert('نام خدمت را وارد کنید.');
+    return;
+  }
+  const item={
+    id:null,
+    name,
+    icon:$('s_icon').value||'✦',
+    short:$('s_short').value,
+    desc:$('s_desc').value,
+    detail:$('s_detail').value,
+    price:Number($('s_price').value||0),
+    packages:packageLines($('s_packages').value),
+    features:$('s_features').value.split('\n').map(x=>x.trim()).filter(Boolean),
+    active:true
+  };
+  const row={
+    title:item.name,
+    name:item.name,
+    icon:item.icon,
+    short_description:item.short,
+    description:item.desc,
+    detail:item.detail,
+    price:item.price,
+    packages:item.packages,
+    features:item.features,
+    active:true,
+    is_active:true,
+    updated_at:new Date().toISOString()
+  };
+  try{
+    let serviceId=null;
+    const isUuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(oldId);
+    if(isUuid){
+      serviceId=oldId;
+    }else{
+      const {data:existing,error:findError}=await supabaseClient
+        .from('services')
+        .select('id')
+        .eq('name',name)
+        .maybeSingle();
+      if(findError)throw findError;
+      if(existing)serviceId=existing.id;
+    }
+    if(serviceId)row.id=serviceId;
+    const {data:savedService,error}=await supabaseClient
+      .from('services')
+      .upsert(row,{onConflict:'id'})
+      .select()
+      .single();
+    if(error)throw error;
+    item.id=savedService.id;
+    const i=services.findIndex(x=>String(x.id)===String(oldId)||String(x.id)===String(item.id));
+    if(i>=0)services[i]=item;
+    else services.push(item);
+    persistLocal();renderServices();renderAdminLists();
+    ['s_id','s_name','s_icon','s_short','s_desc','s_detail','s_price','s_packages','s_features'].forEach(k=>$(k).value='');
+    alert('خدمت با موفقیت در پایگاه داده آنلاین ذخیره شد.');
+  }catch(error){
+    alert('ذخیره خدمت ناموفق بود: '+error.message);
+  }
 }
 function editService(id){
 const s=services.find(x=>x.id===id);if(!s)return;
@@ -108,11 +254,13 @@ $('s_id').value=s.id;$('s_name').value=s.name;$('s_icon').value=s.icon;$('s_shor
 document.querySelector('.admin-tabs button:nth-child(2)').click();
 }
 async function delService(id){
+if(!onlineReady()){alert('ابتدا اتصال Supabase را در config.js کامل کنید.');return}
 if(!confirm('این خدمت حذف شود؟'))return;
 const {error}=await supabaseClient.from('services').delete().eq('id',id);if(error){alert('حذف انجام نشد: '+error.message);return}
 services=services.filter(s=>s.id!==id);persistLocal();renderServices();renderAdminLists();
 }
 async function saveWork(){
+if(!onlineReady()){alert('ابتدا اتصال Supabase را در config.js کامل کنید.');return}
 const title=$('w_title').value.trim(),file=$('w_file').files[0],link=$('w_image').value.trim();
 if(!title){alert('عنوان نمونه‌کار را وارد کنید.');return}if(!file&&!link){alert('یک عکس یا فیلم انتخاب کنید یا لینک فایل بدهید.');return}
 let mediaUrl=link,type=/\.(mp4|webm|mov)(\?|$)/i.test(link)?'video':'image';
@@ -129,6 +277,7 @@ works.unshift({id:data.id,title:data.title,desc:data.description||'',image:data.
 persistLocal();renderWorks();renderAdminLists();['w_title','w_desc','w_image'].forEach(k=>$(k).value='');$('w_file').value='';alert('نمونه‌کار در فضای آنلاین ثبت شد.');
 }
 async function delWork(id){
+if(!onlineReady()){alert('ابتدا اتصال Supabase را در config.js کامل کنید.');return}
 if(!confirm('این نمونه‌کار حذف شود؟'))return;
 const item=works.find(w=>String(w.id)===String(id));
 const {error}=await supabaseClient.from('portfolio').delete().eq('id',id);if(error){alert('حذف نمونه‌کار ناموفق بود: '+error.message);return}
@@ -141,6 +290,7 @@ $('adminWorkList').innerHTML=works.map(w=>`<div class="admin-item"><span><b>${es
 $('w_service').innerHTML='<option value="">بدون دسته‌بندی</option>'+services.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
 }
 async function loadOnlineContent(){
+if(!onlineReady())return;
 const [settingsRes,servicesRes,worksRes]=await Promise.all([
 supabaseClient.from('site_settings').select('content').eq('id',1).maybeSingle(),
 supabaseClient.from('services').select('*').eq('active',true),
@@ -153,8 +303,66 @@ persistLocal();renderAdminListsIfVisible();
 }
 function renderAdminListsIfVisible(){if(currentUser)renderAdminLists()}
 async function seedServicesIfEmpty(){
+if(!onlineReady())return;
 const {data,error}=await supabaseClient.from('services').select('id').limit(1);if(error||data?.length)return;
-const rows=DEFAULT_SERVICES.map(s=>({id:s.id,name:s.name,icon:s.icon,short_description:s.short,description:s.desc,detail:s.detail,price:s.price,packages:s.packages,features:s.features,active:true}));
-const {error:insertError}=await supabaseClient.from('services').insert(rows);if(!insertError){services=DEFAULT_SERVICES;persistLocal();renderServices();renderAdminLists()}
+const rows=DEFAULT_SERVICES.map(s=>({name:s.name,icon:s.icon,short_description:s.short,description:s.desc,detail:s.detail,price:s.price,packages:s.packages,features:s.features,active:true}));
+const {data:insertedServices,error:insertError}=await supabaseClient.from('services').insert(rows).select();if(!insertError&&insertedServices){services=insertedServices.map(r=>({id:r.id,name:r.name,icon:r.icon||'✦',short:r.short_description||'',desc:r.description||'',detail:r.detail||'',price:Number(r.price||0),packages:r.packages||[],features:r.features||[],active:r.active}));persistLocal();renderServices();renderAdminLists()}
 }
-applySite();renderServices();renderWorks();loadOnlineContent().catch(e=>console.warn(e));restoreSession().catch(e=>console.warn(e));
+applySite();applyAnimationSettings();renderServices();renderWorks();loadOnlineContent().catch(e=>console.warn(e));restoreSession().catch(e=>console.warn(e));
+
+
+// MEDORA animation preferences - persisted in site_settings for all visitors.
+function applyAnimationSettings(){
+  const prefs={welcome:true,hover:true,scroll:true,...(site.animations||{})};
+  document.body.classList.toggle('no-welcome-animation',!prefs.welcome);
+  document.body.classList.toggle('no-hover-animation',!prefs.hover);
+  document.body.classList.toggle('no-scroll-animation',!prefs.scroll);
+  const fields={animWelcome:'welcome',animHover:'hover',animScroll:'scroll'};
+  Object.entries(fields).forEach(([id,key])=>{const el=$(id);if(el)el.checked=!!prefs[key]});
+  initScrollReveal();
+}
+function initScrollReveal(){
+  const enabled=site.animations?.scroll!==false;
+  const targets=document.querySelectorAll('.section, .service-card, .contact-card, .work-tile');
+  if(!enabled){
+    targets.forEach(el=>el.classList.remove('medora-reveal','medora-visible'));
+    return;
+  }
+  if(!('IntersectionObserver' in window)){
+    targets.forEach(el=>el.classList.add('medora-visible'));
+    return;
+  }
+  if(window.medoraRevealObserver)window.medoraRevealObserver.disconnect();
+  window.medoraRevealObserver=new IntersectionObserver(entries=>{
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){
+        entry.target.classList.add('medora-visible');
+      }else{
+        entry.target.classList.remove('medora-visible');
+      }
+    });
+  },{threshold:.12});
+  targets.forEach(el=>{
+    el.classList.add('medora-reveal');
+    window.medoraRevealObserver.observe(el);
+  });
+}
+async function saveAnimationSettings(){
+  site.animations={
+    welcome:$('animWelcome').checked,
+    hover:$('animHover').checked,
+    scroll:$('animScroll').checked
+  };
+  applyAnimationSettings();
+  persistLocal();
+  try{
+    await saveSettingsOnline();
+    alert('تنظیمات انیمیشن برای بازدیدکنندگان سایت ذخیره شد.');
+  }catch(e){
+    alert('تنظیمات روی همین دستگاه اعمال شد؛ برای ذخیره آنلاین، ابتدا اتصال Supabase را کامل کنید. '+(e.message||''));
+  }
+}
+window.addEventListener('popstate',()=>{
+  if($('detailView') && $('detailView').style.display==='block')showHome(true);
+});
+document.addEventListener('DOMContentLoaded',applyAnimationSettings);
