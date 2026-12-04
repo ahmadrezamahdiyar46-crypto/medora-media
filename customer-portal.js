@@ -22,8 +22,8 @@
   };
 
   const SLOT_TIMES = {
-    morning: '۰۷:۰۰ الی ۱۴:۰۰',
-    evening: '۱۶:۰۰ الی ۲۲:۰۰'
+    morning: 'ساعت ۰۷:۰۰ الی ۱۴:۰۰',
+    evening: 'ساعت ۱۶:۰۰ الی ۲۲:۰۰'
   };
 
   const originalOpenCart = window.openCart;
@@ -116,21 +116,16 @@
         <input id="mcPhone" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="مثلاً 09123456789" required>
         ${isRegister ? `
           <label for="mcNationalId">کد ملی</label>
-          <input id="mcNationalId" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="۱۰ رقم کد ملی" required>
-          <label for="mcCity">شهر محل سکونت</label>
-          <input id="mcCity" maxlength="60" autocomplete="address-level2" placeholder="مثلاً شیراز" required>
-        ` : ''}
-        <button class="btn btn-gold medora-auth-submit" type="submit">${isRegister ? 'ثبت‌نام و ادامه' : 'ورود به حساب'}</button>
-        <button class="medora-auth-switch" type="button" id="medoraAuthSwitch">${isRegister ? 'قبلاً ثبت‌نام کرده‌ام؛ ورود' : 'حساب ندارم؛ ثبت‌نام'}</button>
-        <p class="medora-auth-error" id="medoraAuthError" aria-live="polite"></p>
-      </form>`;
-  }
-
-  function bindDigitInput(el, max) {
-    if (!el) return;
-    el.addEventListener('input', () => {
-      el.value = digitsOnly(el.value).slice(0, max);
-    });
+                    if (error) throw error;
+          if (!data) throw new Error('اطلاعات ذخیره نشد.');
+          saveCustomer({...customer,full_name:fullName,city,avatar_url:avatarData});
+          closeCustomerModal();
+          showCustomerModal('تغییرات ذخیره شد', '<div class="medora-profile-success"><span>✓</span><h3>اطلاعات شما با موفقیت ویرایش شد</h3><p>اطلاعات حساب کاربری شما به‌روزرسانی شد.</p></div>', true);
+        } catch (error) {
+          err.textContent = error.message || 'ذخیره اطلاعات انجام نشد.';
+          btn.disabled = false; btn.textContent='ذخیره تغییرات';
+        }
+      });
   }
 
   function openCustomerAccess(mode = 'register', fromCheckout = false) {
@@ -244,7 +239,16 @@
     }
   }
 
+  window.openCustomerProfile = openCustomerProfile;
   window.openCustomerAccess = openCustomerAccess;
+  const mobileMenu = $('mobileMenu');
+  if (mobileMenu && !mobileMenu.querySelector('[data-medora-profile]')) {
+    const profileLink = document.createElement('button');
+    profileLink.type = 'button'; profileLink.dataset.medoraProfile = 'true';
+    profileLink.textContent = 'پروفایل';
+    profileLink.addEventListener('click', () => { if (typeof window.toggleMedoraMenu === 'function') window.toggleMedoraMenu(false); openCustomerProfile(); });
+    mobileMenu.insertBefore(profileLink, mobileMenu.firstElementChild);
+  }
   window.openCustomerNotifications = openCustomerNotifications;
 
   window.openCart = function () {
@@ -257,7 +261,6 @@
     if (typeof originalOpenCart === 'function') originalOpenCart();
     setTimeout(enhanceCartModal, 0);
   };
-
   window.openMyOrders = openCustomerOrders;
 
   const floatingProjectsButton = $('moCartFloat');
@@ -410,7 +413,7 @@
                 data-booking-slot="${slot}" ${locked ? 'disabled' : ''}>
                 <b>${SLOT_LABELS[slot]}</b>
                 <span dir="ltr">${SLOT_TIMES[slot]}</span>
-                <small>${locked ? '🔒 رزرو شده' : active ? '✓ انتخاب شده' : 'قابل رزرو'}</small>
+                                <small>${locked ? '🔒 رزرو شده' : active ? '✓ انتخاب شده' : 'قابل رزرو'}</small>
               </button>`;
           }).join('')}
         </div>
@@ -570,8 +573,7 @@
 
       const orderDate = selectedBookingDate;
       const orderSlot = selectedBookingSlot;
-
-      localStorage.removeItem('medora_cart_v1');
+            localStorage.removeItem('medora_cart_v1');
 
       try {
         window.dispatchEvent(new StorageEvent('storage', {
@@ -728,7 +730,7 @@
 
     try {
       const {data,error} = await supabaseClient.rpc('medora_customer_get_messages', {
-        p_phone:customer.phone
+                p_phone:customer.phone
       });
 
       if (error) throw error;
@@ -813,59 +815,83 @@
     if (!allowed && panel) panel.classList.remove('active');
   }
 
-  async function loadAdminCustomers() {
-    const host = $('medoraAdminCustomers');
 
-    if (!host || !isPrimaryAdmin()) return;
+async function loadAdminCustomers() {
+  const host = $('medoraAdminCustomers');
 
-    host.innerHTML = '<p class="tiny">در حال دریافت فهرست مشتریان…</p>';
+  if (!host || !isPrimaryAdmin()) return;
 
-    const {data,error} = await supabaseClient.rpc('medora_admin_list_customers');
+  host.innerHTML = '<p class="tiny">در حال دریافت فهرست مشتریان…</p>';
 
-    if (error) {
-      host.innerHTML = `<p class="medora-calendar-error">دریافت مشتریان انجام نشد: ${escText(error.message)}</p>`;
-      return;
-    }
+  const { data, error } = await supabaseClient.rpc('medora_admin_list_customers');
 
-    if (!data?.length) {
-      host.innerHTML = '<p class="tiny">هنوز مشتری‌ای ثبت‌نام نکرده است.</p>';
-      return;
-    }
-
-    host.innerHTML = data.map(c => `
-      <article class="medora-admin-customer">
-        <div class="medora-admin-customer-head">
-          <div>
-            <b>${escText(c.full_name)}</b>
-            <small dir="ltr">${escText(c.phone)}</small>
-          </div>
-          <span>${new Date(c.created_at).toLocaleDateString('fa-IR')}</span>
-        </div>
-        <div class="medora-admin-customer-data">
-          <span>کد ملی: <b dir="ltr">${escText(c.national_id)}</b></span>
-          <span>شهر: <b>${escText(c.city)}</b></span>
-        </div>
-        <button class="btn btn-line" type="button" data-customer-chat="${escText(c.id)}">مشاهده گفتگو / ارسال پیام</button>
-        <div class="medora-admin-chat" id="medoraChat-${escText(c.id)}" hidden></div>
-      </article>
-    `).join('');
-
-    host.querySelectorAll('[data-customer-chat]').forEach(button => {
-      button.addEventListener('click', () => {
-        const id = button.dataset.customerChat;
-        const chat = $('medoraChat-' + id);
-
-        chat.hidden = !chat.hidden;
-
-        if (!chat.hidden) loadAdminChat(id, chat);
-      });
-    });
+  if (error) {
+    host.innerHTML = `<p class="medora-calendar-error">دریافت مشتریان انجام نشد: ${escText(error.message)}</p>`;
+    return;
   }
+
+  if (!data?.length) {
+    host.innerHTML = '<p class="tiny">هنوز مشتری‌ای ثبت‌نام نکرده است.</p>';
+    return;
+  }
+
+  host.innerHTML = data.map(c => `
+    <article class="medora-admin-customer">
+
+      <div class="medora-admin-customer-head">
+        <div style="display:flex;align-items:center;gap:12px;">
+
+          ${
+            c.avatar_url
+              ? `<img src="${escText(c.avatar_url)}"
+                   alt="عکس پروفایل"
+                   style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #c5a45b;">`
+              : `<div style="width:64px;height:64px;border-radius:50%;background:#252525;border:2px solid #c5a45b;display:flex;align-items:center;justify-content:center;color:#c5a45b;">بدون عکس</div>`
+          }
+
+          <div>
+            <b>${escText(c.full_name || 'بدون نام')}</b>
+            <small dir="ltr">${escText(c.phone || '-')}</small>
+          </div>
+        </div>
+
+        <span>${new Date(c.created_at).toLocaleDateString('fa-IR')}</span>
+      </div>
+
+      <div class="medora-admin-customer-data">
+        <span>کد ملی: <b dir="ltr">${escText(c.national_id || '-')}</b></span>
+        <span>شهر: <b>${escText(c.city || '-')}</b></span>
+        <span>تاریخ ثبت‌نام: <b>${new Date(c.created_at).toLocaleDateString('fa-IR')}</b></span>
+      </div>
+
+      <button class="btn btn-line" type="button"
+        data-customer-chat="${escText(c.id)}">
+        مشاهده گفتگو / ارسال پیام
+      </button>
+
+      <div class="medora-admin-chat"
+        id="medoraChat-${escText(c.id)}" hidden></div>
+
+    </article>
+  `).join('');
+
+  host.querySelectorAll('[data-customer-chat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.customerChat;
+      const chat = document.getElementById(`medoraChat-${id}`);
+
+      if (!chat) return;
+
+      chat.hidden = !chat.hidden;
+
+      if (!chat.hidden) loadAdminChat(id, chat);
+    });
+  });
+}
 
   async function loadAdminChat(customerId, host) {
     host.innerHTML = '<p class="tiny">در حال دریافت گفتگو…</p>';
-
-    const {data,error} = await supabaseClient.rpc('medora_admin_get_customer_messages', {
+        const {data,error} = await supabaseClient.rpc('medora_admin_get_customer_messages', {
       p_customer_id:customerId
     });
 
