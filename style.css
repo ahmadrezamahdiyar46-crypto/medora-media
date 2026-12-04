@@ -17,7 +17,6 @@ header{position:sticky;top:0;z-index:30;background:#090909ed;backdrop-filter:blu
 body[data-theme="minimal"] .topbar,body[data-theme="minimal"] header{background:#f4f2edee}body[data-theme="minimal"] .service-card,body[data-theme="minimal"] .contact-card,body[data-theme="minimal"] .detail-box,body[data-theme="minimal"] .dialog{background:#fff;color:#171717}body[data-theme="minimal"] .service-card p,body[data-theme="minimal"] .contact-card p,body[data-theme="minimal"] .detail-box p{color:#555}
 @media(max-width:850px){.navlinks{display:none}.menu-btn{display:block}.nav-actions>.btn{display:none}.hero-grid{grid-template-columns:1fr}.hero-logo{max-width:420px;margin:auto}.service-grid{grid-template-columns:repeat(2,1fr)}.detail-hero{grid-template-columns:1fr}.detail-symbol{font-size:65px}.detail-content{grid-template-columns:1fr}}
 @media(max-width:560px){.nav{min-height:70px}.brand img{width:118px;height:56px}.brand-text b{font-size:17px}.brand-text small{font-size:8px}.hero{padding:48px 0}.hero h1{font-size:38px}.hero p{font-size:16px}.hero-logo img{height:220px}.section{padding:54px 0}.service-grid{grid-template-columns:1fr}.service-card{min-height:225px}.portfolio-strip{grid-template-columns:1fr 1fr}.contact-grid{grid-template-columns:1fr}.sample-grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.detail-top{align-items:flex-start;flex-direction:column}.admin-fab{bottom:12px;left:12px;font-size:13px}.welcome-logo{height:155px}}
-
 /* MEDORA administrator-controlled motion preferences */
 body.no-welcome-animation #welcome{transition:none!important}
 body.no-welcome-animation #welcome *{animation:none!important;transition:none!important}
@@ -102,152 +101,94 @@ body[data-theme="charcoal-silver"] .work-tile{background:linear-gradient(135deg,
 .field label{font-size:13px;color:var(--gold2);margin-bottom:7px}
 @media(max-width:560px){.service-card{padding:22px;border-radius:22px}.service-icon{width:60px;height:60px;border-radius:19px}.contact-card{padding:22px;border-radius:22px;min-height:unset}.contact-card p[dir="ltr"]{font-size:22px!important}}
 
-
-/* Minimal mobile width safeguard only. Original MEDORA layout is preserved. */
-html, body { max-width: 100%; overflow-x: hidden; }
-.wrap, .nav, .hero-grid, .hero-grid > * { min-width: 0; }
-img, video, iframe { max-width: 100%; }
-
-
-
-/* MEDORA mobile layout correction — preserves the original desktop design */
-@media (max-width: 850px) {
-  header .nav {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
+/* MEDORA: mobile alignment correction only. Keep the existing visual design. */
+html, body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+.wrap {
+  width: min(1160px, calc(100% - 32px));
+  margin-left: auto;
+  margin-right: auto;
+}
+header, main, footer, #detailView, .hero, .section {
+  max-width: 100%;
+}
+.nav {
+  width: min(1160px, calc(100% - 24px));
+  min-width: 0;
+  gap: 8px;
+}
+.brand, .nav-actions, .hero-grid > * {
+  min-width: 0;
+}
+.brand {
+  flex: 0 1 auto;
+  gap: 7px;
+}
+.nav-actions {
+  flex: 0 1 auto;
+  gap: 5px;
+}
+img, video, iframe {
+  max-width: 100%;
+}
+@media (max-width: 560px) {
+  .brand img {
+    width: 72px;
+    height: 48px;
   }
-  header .brand {
-    flex: 1 1 auto;
-    min-width: 0;
-    gap: 7px;
+  .brand-text b {
+    font-size: 15px;
+    letter-spacing: 1.5px;
   }
-  header .brand img {
-    width: clamp(76px, 16vw, 110px);
-    height: 54px;
-    flex: 0 0 auto;
-  }
-  header .brand-text {
-    min-width: 0;
-  }
-  header .brand-text b {
-    font-size: clamp(14px, 3.8vw, 17px);
+  .brand-text small {
+    font-size: 7px;
     letter-spacing: 2px;
   }
-  header .brand-text small {
-    font-size: 8px;
-    letter-spacing: 2px;
+  .nav-actions {
+    gap: 4px;
   }
-  header .nav-actions {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-  }
-  .medora-account-area {
-    flex: 0 1 auto;
-    width: auto;
-    max-width: clamp(100px, 31vw, 155px);
-    min-width: 0;
-  }
-  .medora-account-box,
-  .medora-account-login,
-  .medora-account-register {
-    max-width: 100%;
-    min-width: 0;
-  }
-  .medora-account-name {
-    max-width: clamp(48px, 14vw, 92px);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  header .menu-btn {
-    display: block;
-    flex: 0 0 auto;
+  .nav-actions .menu-btn {
     padding: 7px 9px;
-  }
-
-  .hero {
-    padding: 44px 0 38px;
   }
   .hero-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    width: min(1160px, calc(100% - 32px));
+    margin-left: auto;
+    margin-right: auto;
   }
-  .hero-grid > div:first-child {
+  .hero-grid > * {
     width: 100%;
-    min-width: 0;
-    text-align: right;
-  }
-  .hero h1,
-  .hero p {
-    text-align: right;
-    overflow-wrap: anywhere;
-  }
-  .hero h1 {
-    font-size: clamp(32px, 7vw, 42px);
-    line-height: 1.5;
+    max-width: 100%;
   }
   .hero p {
     max-width: 100%;
-    line-height: 2;
-    margin: 12px 0 0;
+    overflow-wrap: anywhere;
   }
   .hero-actions {
-    justify-content: flex-start;
-    gap: 10px;
-    margin-top: 20px;
+    justify-content: center;
   }
-  .hero-logo {
+  .hero-logo img {
+    display: block;
     width: 100%;
     max-width: 360px;
-    margin: 0 auto;
+    margin-left: auto;
+    margin-right: auto;
   }
-  .hero-logo img {
-    width: min(82vw, 360px);
-    height: 190px;
-    object-fit: contain;
+  .service-grid, .portfolio-strip, .contact-grid,
+  .detail-content, .sample-grid, .two {
+    width: 100%;
+    min-width: 0;
   }
-}
-
-@media (max-width: 420px) {
-  header .brand img {
-    width: 68px;
-    height: 48px;
+  .admin-fab {
+    max-width: calc(50vw - 20px);
+    white-space: nowrap;
+    padding: 10px 12px;
   }
-  header .brand-text b {
-    font-size: 14px;
-    letter-spacing: 1.5px;
-  }
-  header .brand-text small {
-    font-size: 7px;
-    letter-spacing: 1.5px;
-  }
-  .medora-account-area {
-    max-width: 100px;
-  }
-  .medora-account-name {
-    max-width: 48px;
-    font-size: 10px;
-  }
-  .medora-account-login,
-  .medora-account-register {
-    font-size: 10px;
-    padding: 6px;
-  }
-  .hero {
-    padding: 38px 0 32px;
-  }
-  .hero-logo img {
-    height: 170px;
-  }
-  .hero-actions .btn {
-    padding: 10px 13px;
-    font-size: 13px;
+  .mo-cart-float {
+    max-width: calc(50vw - 20px);
+    white-space: nowrap;
   }
 }
