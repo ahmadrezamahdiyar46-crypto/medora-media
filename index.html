@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090909">
 <title>مدورا | گروه رسانه‌ای مدورا</title>
-<link rel="stylesheet" href="style.css?v=mobile-layout-fixed-20261204">
+<link rel="stylesheet" href="style.css?v=restore-original-layout">
 <link rel="stylesheet" href="orders.css">
 <link rel="stylesheet" href="customer-portal.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -82,6 +82,7 @@ header { position: relative; }
 <a href="#services" onclick="toggleMedoraMenu(false)">خدمات</a>
 <a href="#portfolio" onclick="toggleMedoraMenu(false)">نمونه‌کارها</a>
 <a href="#contact" onclick="toggleMedoraMenu(false)">تماس با ما</a>
+<button type="button" data-medora-profile onclick="toggleMedoraMenu(false);openCustomerProfile()">پروفایل</button>
 <button type="button" data-medora-account-entry onclick="toggleMedoraMenu(false);openCustomerAccess()">ثبت‌نام / ورود</button>
 <button type="button" data-medora-notifications onclick="toggleMedoraMenu(false);openCustomerNotifications()">اطلاع‌رسانی</button>
 <button type="button" data-medora-my-orders onclick="toggleMedoraMenu(false);openMyOrders()">سفارش‌های من</button>
