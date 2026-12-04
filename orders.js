@@ -5,7 +5,7 @@
   const TOKEN_KEY = 'medora_order_access_v1';
   let cart = (() => { try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { return []; } })();
   const money = n => Number(n || 0).toLocaleString('fa-IR') + ' تومان';
-  const statusLabel = s => ({pending:'در انتظار بررسی',reviewing:'در حال بررسی',approved:'تأیید شده',in_progress:'در حال انجام',completed:'تکمیل شده',cancelled:'لغو شده'})[s] || s || 'در انتظار بررسی';
+  const statusLabel = s => ({pending:'در انتظار بررسی',reviewing:'در حال بررسی',approved:'تأیید شده',in_progress:'در حال انجام',completed:'تکمیل شده',cancelled:'لغو شده',rejected:'رد شده'})[s] || s || 'در انتظار بررسی';
   const safe = v => typeof esc === 'function' ? esc(v) : String(v ?? '');
   const saveCart = () => localStorage.setItem(CART_KEY, JSON.stringify(cart));
   const orderToken = () => localStorage.getItem(TOKEN_KEY) || '';
@@ -81,13 +81,7 @@
 
   function renderCartButton() {
     let b=document.getElementById('moCartFloat');
-    if (!cart.length) {
-      if (b) b.remove();
-      return;
-    }
     if(!b){b=document.createElement('button');b.id='moCartFloat';b.className='mo-cart-float';b.type='button';b.onclick=window.openCart;document.body.appendChild(b);}
-    b.hidden=false;
-    b.style.display='';
     b.innerHTML=`پروژه‌های من <span>${cart.length.toLocaleString('fa-IR')}</span>`;
   }
 
@@ -173,24 +167,8 @@
       const {data,error}=await supabaseClient.rpc('medora_get_my_orders',{p_access_token:token});
       if(error)throw error;
       const list=Array.isArray(data)?data:[];
-      host.innerHTML=list.length?list.map((o,i)=>`<article class="mo-history-item">
-        <div>
-          <b>${safe(o.invoice_no)}</b>
-          <span>${new Date(o.created_at).toLocaleString('fa-IR')} · ${safe(statusLabel(o.status))}</span>
-        </div>
-        <div class="mo-invoice-actions">
-          <button class="btn btn-line" type="button" data-invoice="${i}">مشاهده فاکتور</button>
-          <button class="btn btn-gold" type="button" data-download-invoice="${i}">دانلود فاکتور PDF</button>
-        </div>
-      </article>`).join(''):'<p class="mo-empty">هنوز سفارشی برای این دسترسی پیدا نشد.</p>';
-
-      host.querySelectorAll('[data-invoice]').forEach(b=>
-        b.addEventListener('click',()=>showInvoice(list[Number(b.dataset.invoice)]))
-      );
-
-      host.querySelectorAll('[data-download-invoice]').forEach(b=>
-        b.addEventListener('click',()=>printInvoice(list[Number(b.dataset.downloadInvoice)]))
-      );
+      host.innerHTML=list.length?list.map((o,i)=>`<article class="mo-history-item"><div><b>${safe(o.invoice_no)}</b><span>${new Date(o.created_at).toLocaleString('fa-IR')} · ${safe(statusLabel(o.status))}</span></div><button class="btn btn-line" data-invoice="${i}">مشاهده فاکتور</button></article>`).join(''):'<p class="mo-empty">هنوز سفارشی برای این دسترسی پیدا نشد.</p>';
+      host.querySelectorAll('[data-invoice]').forEach(b=>b.addEventListener('click',()=>showInvoice(list[Number(b.dataset.invoice)])));
     } catch(e) {host.innerHTML=`<p class="mo-empty">دریافت سفارش‌ها ممکن نشد: ${safe(e.message)}</p>`;}
   }
 
@@ -211,7 +189,7 @@
     host.innerHTML=data.map(o=>`<article class="mo-admin-order">
       <div class="mo-admin-order-head"><div><b>${safe(o.invoice_no)}</b><span>${safe(o.customer_name)} · ${safe(o.phone)}</span><small>${new Date(o.created_at).toLocaleString('fa-IR')} · ${o.reserved_for?'رزرو: '+new Date(o.reserved_for+'T12:00:00+03:30').toLocaleDateString('fa-IR-u-ca-persian'):'بدون تاریخ رزرو'}</small></div><b>${money(o.total)}</b></div>
       <div class="mo-admin-items">${(o.items||[]).map(it=>`<div><b>${safe(it.service_name)} / ${safe(it.package_name)}</b><p>${safe(it.description||'بدون توضیحات')}</p></div>`).join('')}</div>
-      <div class="mo-admin-actions"><select id="moStatus-${safe(o.id)}"><option value="pending" ${o.status==='pending'?'selected':''}>در انتظار بررسی</option><option value="reviewing" ${o.status==='reviewing'?'selected':''}>در حال بررسی</option><option value="approved" ${o.status==='approved'?'selected':''}>تأیید شده</option><option value="in_progress" ${o.status==='in_progress'?'selected':''}>در حال انجام</option><option value="completed" ${o.status==='completed'?'selected':''}>تکمیل شده</option><option value="cancelled" ${o.status==='cancelled'?'selected':''}>لغو شده</option></select><button class="btn btn-gold" type="button" data-save-status="${safe(o.id)}">ذخیره وضعیت</button></div>
+      <div class="mo-admin-actions"><select id="moStatus-${safe(o.id)}"><option value="pending" ${o.status==='pending'?'selected':''}>در انتظار بررسی</option><option value="reviewing" ${o.status==='reviewing'?'selected':''}>در حال بررسی</option><option value="approved" ${o.status==='approved'?'selected':''}>تأیید شده</option><option value="in_progress" ${o.status==='in_progress'?'selected':''}>در حال انجام</option><option value="completed" ${o.status==='completed'?'selected':''}>تکمیل شده</option><option value="rejected" ${o.status==='rejected'?'selected':''}>رد سفارش</option><option value="cancelled" ${o.status==='cancelled'?'selected':''}>لغو سفارش</option></select><button class="btn btn-gold" type="button" data-save-status="${safe(o.id)}">ذخیره وضعیت</button></div>
     </article>`).join('');
     host.querySelectorAll('[data-save-status]').forEach(b=>b.addEventListener('click',async()=>{
       const id=b.dataset.saveStatus,status=document.getElementById('moStatus-'+id).value;b.disabled=true;

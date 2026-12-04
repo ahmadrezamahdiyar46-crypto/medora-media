@@ -133,75 +133,6 @@
     });
   }
 
-  function openCustomerProfile() {
-    if (!customer) { openCustomerAccess('login'); return; }
-    const avatar = customer.avatar_url || '';
-    showCustomerModal('پروفایل من', `
-      <form id="medoraProfileForm" class="medora-profile-form">
-        <div class="medora-profile-avatar-wrap">
-          <img id="medoraProfilePreview" class="medora-profile-avatar" src="${avatar || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%23232323%22/%3E%3Ccircle cx=%2250%22 cy=%2238%22 r=%2217%22 fill=%22%23c5a15b%22/%3E%3Cpath d=%22M18 91c2-20 15-30 32-30s30 10 32 30%22 fill=%22%23c5a15b%22/%3E%3C/svg%3E'}" alt="عکس پروفایل">
-          <div class="medora-profile-photo-actions">
-            <button class="medora-profile-upload" id="medoraChooseGallery" type="button">انتخاب از گالری</button>
-            <button class="medora-profile-upload" id="medoraChooseCamera" type="button">گرفتن عکس با دوربین</button>
-          </div>
-          <input id="medoraProfileGallery" type="file" accept="image/*" hidden>
-          <input id="medoraProfileCamera" type="file" accept="image/*" capture="user" hidden>
-        </div>
-        <label>نام و نام خانوادگی</label><input id="medoraProfileName" maxlength="100" required value="${escText(customer.full_name)}">
-        <label>شماره تلفن</label><input value="${escText(customer.phone)}" readonly dir="ltr">
-        <label>کد ملی (برای تأیید مالکیت حساب)</label><input id="medoraProfileNationalId" inputmode="numeric" maxlength="10" required placeholder="کد ملی ثبت‌شده هنگام ثبت‌نام"><label>شهر</label><input id="medoraProfileCity" maxlength="60" required value="${escText(customer.city || '')}">
-        <p id="medoraProfileError" class="medora-auth-error" aria-live="polite"></p>
-        <button class="btn btn-gold medora-auth-submit" type="submit">ذخیره تغییرات</button>
-      </form>`, true);
-    bindDigitInput($('medoraProfileNationalId'), 10);
-    let avatarData = avatar;
-    const handleProfilePhoto = e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 500 * 1024) {
-        $('medoraProfileError').textContent = 'عکس باید JPG، PNG یا WebP و حداکثر ۵۰۰ کیلوبایت باشد.';
-        e.target.value = '';
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        avatarData = String(reader.result);
-        $('medoraProfilePreview').src = avatarData;
-        $('medoraProfileError').textContent = '';
-      };
-      reader.readAsDataURL(file);
-    };
-    $('medoraChooseGallery').addEventListener('click', () => $('medoraProfileGallery').click());
-    $('medoraChooseCamera').addEventListener('click', () => $('medoraProfileCamera').click());
-    $('medoraProfileGallery').addEventListener('change', handleProfilePhoto);
-    $('medoraProfileCamera').addEventListener('change', handleProfilePhoto);
-    $('medoraProfileForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      const fullName = $('medoraProfileName').value.trim().replace(/\s+/g,' ');
-      const city = $('medoraProfileCity').value.trim();
-      const nationalId = digitsOnly($('medoraProfileNationalId').value);
-      const err = $('medoraProfileError');
-      const btn = e.currentTarget.querySelector('[type="submit"]');
-      if (fullName.length < 3 || city.length < 2) { err.textContent='نام و شهر را کامل وارد کنید.'; return; }
-      if (!/^\d{10}$/.test(nationalId)) { err.textContent='کد ملی باید دقیقاً ۱۰ رقم باشد.'; return; }
-      btn.disabled = true; btn.textContent='در حال ذخیره…';
-      try {
-        const {data,error} = await supabaseClient.rpc('medora_update_customer_profile', {
-          p_customer_id: customer.id, p_phone: customer.phone, p_national_id: nationalId,
-          p_full_name: fullName, p_city: city, p_avatar_url: avatarData || null
-        });
-        if (error) throw error;
-        if (!data) throw new Error('اطلاعات ذخیره نشد.');
-        saveCustomer({...customer,full_name:fullName,city,avatar_url:avatarData});
-        closeCustomerModal();
-        showCustomerModal('تغییرات ذخیره شد', '<div class="medora-profile-success"><span>✓</span><h3>اطلاعات شما با موفقیت ویرایش شد</h3><p>اطلاعات حساب کاربری شما به‌روزرسانی شد.</p></div>', true);
-      } catch (error) {
-        err.textContent = error.message || 'ذخیره اطلاعات انجام نشد.';
-        btn.disabled = false; btn.textContent='ذخیره تغییرات';
-      }
-    });
-  }
-
   function openCustomerAccess(mode = 'register', fromCheckout = false) {
     if (customer && !fromCheckout) {
       showCustomerModal('حساب کاربری شما', `
@@ -313,16 +244,7 @@
     }
   }
 
-  window.openCustomerProfile = openCustomerProfile;
   window.openCustomerAccess = openCustomerAccess;
-  const mobileMenu = $('mobileMenu');
-  if (mobileMenu && !mobileMenu.querySelector('[data-medora-profile]')) {
-    const profileLink = document.createElement('button');
-    profileLink.type = 'button'; profileLink.dataset.medoraProfile = 'true';
-    profileLink.textContent = 'پروفایل';
-    profileLink.addEventListener('click', () => { if (typeof window.toggleMedoraMenu === 'function') window.toggleMedoraMenu(false); openCustomerProfile(); });
-    mobileMenu.insertBefore(profileLink, mobileMenu.firstElementChild);
-  }
   window.openCustomerNotifications = openCustomerNotifications;
 
   window.openCart = function () {
@@ -891,79 +813,54 @@
     if (!allowed && panel) panel.classList.remove('active');
   }
 
-  
-async function loadAdminCustomers() {
-  const host = $('medoraAdminCustomers');
+  async function loadAdminCustomers() {
+    const host = $('medoraAdminCustomers');
 
-  if (!host || !isPrimaryAdmin()) return;
+    if (!host || !isPrimaryAdmin()) return;
 
-  host.innerHTML = '<p class="tiny">در حال دریافت فهرست مشتریان…</p>';
+    host.innerHTML = '<p class="tiny">در حال دریافت فهرست مشتریان…</p>';
 
-  const { data, error } = await supabaseClient.rpc('medora_admin_list_customers');
+    const {data,error} = await supabaseClient.rpc('medora_admin_list_customers');
 
-  if (error) {
-    host.innerHTML = `<p class="medora-calendar-error">دریافت مشتریان انجام نشد: ${escText(error.message)}</p>`;
-    return;
-  }
+    if (error) {
+      host.innerHTML = `<p class="medora-calendar-error">دریافت مشتریان انجام نشد: ${escText(error.message)}</p>`;
+      return;
+    }
 
-  if (!data?.length) {
-    host.innerHTML = '<p class="tiny">هنوز مشتری‌ای ثبت‌نام نکرده است.</p>';
-    return;
-  }
+    if (!data?.length) {
+      host.innerHTML = '<p class="tiny">هنوز مشتری‌ای ثبت‌نام نکرده است.</p>';
+      return;
+    }
 
-  host.innerHTML = data.map(c => `
-    <article class="medora-admin-customer">
-
-      <div class="medora-admin-customer-head">
-        <div style="display:flex;align-items:center;gap:12px;">
-
-          ${
-            c.avatar_url
-              ? `<img src="${escText(c.avatar_url)}"
-                   alt="عکس پروفایل"
-                   style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid #c5a45b;">`
-              : `<div style="width:64px;height:64px;border-radius:50%;background:#252525;border:2px solid #c5a45b;display:flex;align-items:center;justify-content:center;color:#c5a45b;">بدون عکس</div>`
-          }
-
+    host.innerHTML = data.map(c => `
+      <article class="medora-admin-customer">
+        <div class="medora-admin-customer-head">
           <div>
-            <b>${escText(c.full_name || 'بدون نام')}</b>
-            <small dir="ltr">${escText(c.phone || '-')}</small>
+            <b>${escText(c.full_name)}</b>
+            <small dir="ltr">${escText(c.phone)}</small>
           </div>
+          <span>${new Date(c.created_at).toLocaleDateString('fa-IR')}</span>
         </div>
+        <div class="medora-admin-customer-data">
+          <span>کد ملی: <b dir="ltr">${escText(c.national_id)}</b></span>
+          <span>شهر: <b>${escText(c.city)}</b></span>
+        </div>
+        <button class="btn btn-line" type="button" data-customer-chat="${escText(c.id)}">مشاهده گفتگو / ارسال پیام</button>
+        <div class="medora-admin-chat" id="medoraChat-${escText(c.id)}" hidden></div>
+      </article>
+    `).join('');
 
-        <span>${new Date(c.created_at).toLocaleDateString('fa-IR')}</span>
-      </div>
+    host.querySelectorAll('[data-customer-chat]').forEach(button => {
+      button.addEventListener('click', () => {
+        const id = button.dataset.customerChat;
+        const chat = $('medoraChat-' + id);
 
-      <div class="medora-admin-customer-data">
-        <span>کد ملی: <b dir="ltr">${escText(c.national_id || '-')}</b></span>
-        <span>شهر: <b>${escText(c.city || '-')}</b></span>
-        <span>تاریخ ثبت‌نام: <b>${new Date(c.created_at).toLocaleDateString('fa-IR')}</b></span>
-      </div>
+        chat.hidden = !chat.hidden;
 
-      <button class="btn btn-line" type="button"
-        data-customer-chat="${escText(c.id)}">
-        مشاهده گفتگو / ارسال پیام
-      </button>
-
-      <div class="medora-admin-chat"
-        id="medoraChat-${escText(c.id)}" hidden></div>
-
-    </article>
-  `).join('');
-
-  host.querySelectorAll('[data-customer-chat]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.dataset.customerChat;
-      const chat = document.getElementById(`medoraChat-${id}`);
-
-      if (!chat) return;
-
-      chat.hidden = !chat.hidden;
-
-      if (!chat.hidden) loadAdminChat(id, chat);
+        if (!chat.hidden) loadAdminChat(id, chat);
+      });
     });
-  });
-}
+  }
 
   async function loadAdminChat(customerId, host) {
     host.innerHTML = '<p class="tiny">در حال دریافت گفتگو…</p>';
