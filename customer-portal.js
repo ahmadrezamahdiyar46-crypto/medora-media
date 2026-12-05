@@ -11,6 +11,7 @@
   const readCustomer = () => { try { return JSON.parse(localStorage.getItem(CUSTOMER_KEY) || 'null'); } catch { return null; } };
 
   let customer = readCustomer();
+  if (customer && !customer.session_token) { localStorage.removeItem(CUSTOMER_KEY); customer = null; }
   let pendingCheckout = false;
   let selectedBookingDate = '';
   let selectedBookingSlot = '';
@@ -34,6 +35,7 @@
     if (customer) localStorage.setItem(CUSTOMER_KEY, JSON.stringify(customer));
     else localStorage.removeItem(CUSTOMER_KEY);
     renderAccount();
+    updateNotificationBadge();
   }
 
   function customerRoot() {
@@ -71,6 +73,8 @@
   function renderAccount() {
     const host = $('medoraAccountArea');
     if (!host) return;
+    const menuEntry = document.querySelector('[data-medora-account-entry]');
+    if (menuEntry) menuEntry.hidden = !!customer;
 
     if (!customer) {
       host.innerHTML = '<div class="medora-account-actions"><button type="button" class="medora-account-login" onclick="openCustomerAccess(\'login\')">ورود</button><button type="button" class="medora-account-register" onclick="openCustomerAccess(\'register\')">ثبت‌نام</button></div>';
@@ -80,8 +84,13 @@
     host.innerHTML = `
       <div class="medora-account-box">
         <span class="medora-account-name">${escText(customer.full_name)}</span>
-        <button type="button" class="medora-account-toggle" id="medoraAccountToggle" aria-label="گزینه‌های حساب" aria-expanded="false">⌄</button>
+        <button type="button" class="medora-account-toggle" id="medoraAccountToggle" aria-label="باز کردن پنل شخصی" aria-expanded="false">پنل شخصی ⌄</button>
         <div class="medora-account-pop" id="medoraAccountPop" hidden>
+          <button type="button" data-account-action="profile"><span>◉</span> پروفایل</button>
+          <button type="button" data-account-action="orders"><span>▤</span> سفارش‌های من</button>
+          <button type="button" data-account-action="messages"><span>✉</span> پیام از مدیر</button>
+          <button type="button" data-account-action="notices"><span>◈</span> اطلاع‌رسانی <b class="medora-unread-badge" id="medoraAccountNoticeBadge" hidden>0</b></button>
+          <button type="button" data-account-action="cart"><span>＋</span> تکمیل سفارش</button>
           <button type="button" id="medoraLogoutButton"><span>↪</span> خروج از حساب کاربری</button>
         </div>
       </div>`;
@@ -91,8 +100,18 @@
       pop.hidden = !pop.hidden;
       $('medoraAccountToggle').setAttribute('aria-expanded', String(!pop.hidden));
     });
+    $('medoraAccountPop').querySelectorAll('[data-account-action]').forEach(btn => btn.addEventListener('click', () => {
+      $('medoraAccountPop').hidden = true;
+      const action = btn.dataset.accountAction;
+      if (action === 'profile') openCustomerProfile();
+      if (action === 'orders') openCustomerOrders();
+      if (action === 'messages') openCustomerMessages();
+      if (action === 'notices') openCustomerNotifications();
+      if (action === 'cart') window.openCart();
+    }));
 
-    $('medoraLogoutButton').addEventListener('click', () => {
+    $('medoraLogoutButton').addEventListener('click', async () => {
+      try { if (customer?.session_token) await supabaseClient.rpc('medora_customer_logout_secure',{p_session_token:customer.session_token}); } catch {}
       saveCustomer(null);
       selectedBookingDate = '';
       selectedBookingSlot = '';
@@ -103,23 +122,22 @@
 
   function accessForm(mode = 'register') {
     const isRegister = mode === 'register';
-
     return `
       <div class="medora-auth-intro">
         <span class="eyebrow">MEDORA CUSTOMER</span>
         <h3>${isRegister ? 'ساخت حساب کاربری' : 'ورود به حساب کاربری'}</h3>
-        <p>${isRegister ? 'اطلاعات خود را وارد کنید تا سفارش‌ها و تاریخ رزروتان در حساب شما ثبت شود.' : 'برای ورود، شماره تلفنی را وارد کنید که هنگام ثبت‌نام ثبت کرده‌اید.'}</p>
-         </div>
+        <p>${isRegister ? 'اطلاعات خود را وارد کنید تا سفارش‌ها و رزروها در حساب شما ثبت شود.' : 'برای ورود، نام و نام خانوادگی و کد ملی ثبت‌شده را وارد کنید.'}</p>
+      </div>
       <form id="medoraCustomerForm" class="medora-customer-form" data-mode="${mode}" novalidate>
-        ${isRegister ? `<label for="mcFullName">نام و نام خانوادگی</label><input id="mcFullName" maxlength="100" autocomplete="name" placeholder="نام و نام خانوادگی" required>` : ''}
-        <label for="mcPhone">شماره تلفن</label>
-        <input id="mcPhone" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="مثلاً 09123456789" required>
         ${isRegister ? `
-          <label for="mcNationalId">کد ملی</label>
-          <input id="mcNationalId" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="۱۰ رقم کد ملی" required>
-          <label for="mcCity">شهر محل سکونت</label>
-          <input id="mcCity" maxlength="60" autocomplete="address-level2" placeholder="مثلاً شیراز" required>
-        ` : ''}
+          <label for="mcFullName">نام و نام خانوادگی</label><input id="mcFullName" maxlength="100" autocomplete="name" required>
+          <label for="mcPhone">شماره تلفن</label><input id="mcPhone" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="مثلاً 09123456789" required>
+          <label for="mcNationalId">کد ملی</label><input id="mcNationalId" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="۱۰ رقم کد ملی" required>
+          <label for="mcCity">شهر محل سکونت</label><input id="mcCity" maxlength="60" autocomplete="address-level2" placeholder="مثلاً شیراز" required>
+        ` : `
+          <label for="mcFullName">نام و نام خانوادگی</label><input id="mcFullName" maxlength="100" autocomplete="name" required>
+          <label for="mcNationalId">کد ملی</label><input id="mcNationalId" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="۱۰ رقم کد ملی" required>
+        `}
         <button class="btn btn-gold medora-auth-submit" type="submit">${isRegister ? 'ثبت‌نام و ادامه' : 'ورود به حساب'}</button>
         <button class="medora-auth-switch" type="button" id="medoraAuthSwitch">${isRegister ? 'قبلاً ثبت‌نام کرده‌ام؛ ورود' : 'حساب ندارم؛ ثبت‌نام'}</button>
         <p class="medora-auth-error" id="medoraAuthError" aria-live="polite"></p>
@@ -149,11 +167,10 @@
         </div>
         <label>نام و نام خانوادگی</label><input id="medoraProfileName" maxlength="100" required value="${escText(customer.full_name)}">
         <label>شماره تلفن</label><input value="${escText(customer.phone)}" readonly dir="ltr">
-        <label>کد ملی (برای تأیید مالکیت حساب)</label><input id="medoraProfileNationalId" inputmode="numeric" maxlength="10" required placeholder="کد ملی ثبت‌شده هنگام ثبت‌نام"><label>شهر</label><input id="medoraProfileCity" maxlength="60" required value="${escText(customer.city || '')}">
+        <label>شهر</label><input id="medoraProfileCity" maxlength="60" required value="${escText(customer.city || '')}">
         <p id="medoraProfileError" class="medora-auth-error" aria-live="polite"></p>
         <button class="btn btn-gold medora-auth-submit" type="submit">ذخیره تغییرات</button>
       </form>`, true);
-    bindDigitInput($('medoraProfileNationalId'), 10);
     let avatarData = avatar;
     const handleProfilePhoto = e => {
       const file = e.target.files?.[0];
@@ -179,15 +196,13 @@
       e.preventDefault();
       const fullName = $('medoraProfileName').value.trim().replace(/\s+/g,' ');
       const city = $('medoraProfileCity').value.trim();
-      const nationalId = digitsOnly($('medoraProfileNationalId').value);
       const err = $('medoraProfileError');
       const btn = e.currentTarget.querySelector('[type="submit"]');
       if (fullName.length < 3 || city.length < 2) { err.textContent='نام و شهر را کامل وارد کنید.'; return; }
-      if (!/^\d{10}$/.test(nationalId)) { err.textContent='کد ملی باید دقیقاً ۱۰ رقم باشد.'; return; }
       btn.disabled = true; btn.textContent='در حال ذخیره…';
       try {
-        const {data,error} = await supabaseClient.rpc('medora_update_customer_profile', {
-          p_customer_id: customer.id, p_phone: customer.phone, p_national_id: nationalId,
+        const {data,error} = await supabaseClient.rpc('medora_customer_update_profile_secure', {
+          p_session_token: customer.session_token,
           p_full_name: fullName, p_city: city, p_avatar_url: avatarData || null
         });
         if (error) throw error;
@@ -212,7 +227,8 @@
           <button type="button" class="btn btn-line" id="medoraMenuLogout">خروج از حساب کاربری</button>
         </div>`, true);
 
-      $('medoraMenuLogout').addEventListener('click', () => {
+      $('medoraMenuLogout').addEventListener('click', async () => {
+        try { if (customer?.session_token) await supabaseClient.rpc('medora_customer_logout_secure',{p_session_token:customer.session_token}); } catch {}
         saveCustomer(null);
         closeCustomerModal();
       });
@@ -234,96 +250,91 @@
 
   async function submitCustomerAccess(event) {
     event.preventDefault();
-
     const form = event.currentTarget;
     const mode = form.dataset.mode;
-    const phone = digitsOnly($('mcPhone').value);
+    const fullName = $('mcFullName').value.trim().replace(/\s+/g, ' ');
+    const nationalId = digitsOnly($('mcNationalId').value);
     const errorHost = $('medoraAuthError');
     const button = form.querySelector('button[type="submit"]');
-
-    if (!/^\d{11}$/.test(phone)) {
-      errorHost.textContent = 'شماره تلفن باید دقیقاً ۱۱ رقم و فقط شامل عدد باشد.';
-      return;
-    }
-
-    let args;
-    let rpcName;
-
+    if (fullName.length < 3 || fullName.length > 100) { errorHost.textContent = 'نام و نام خانوادگی معتبر نیست.'; return; }
+    if (!/^\d{10}$/.test(nationalId)) { errorHost.textContent = 'کد ملی باید دقیقاً ۱۰ رقم باشد.'; return; }
     if (mode === 'register') {
-      const fullName = $('mcFullName').value.trim().replace(/\s+/g, ' ');
-      const nationalId = digitsOnly($('mcNationalId').value);
+      const phone = digitsOnly($('mcPhone').value);
       const city = $('mcCity').value.trim();
-
-      if (fullName.length < 3) {
-        errorHost.textContent = 'نام و نام خانوادگی را کامل وارد کنید.';
-        return;
-      }
-      if (!/^\d{10}$/.test(nationalId)) {
-        errorHost.textContent = 'کد ملی باید دقیقاً ۱۰ رقم و فقط شامل عدد باشد.';
-        return;
-      }
-      if (city.length < 2) {
-        errorHost.textContent = 'نام شهر محل سکونت را وارد کنید.';
-        return;
-      }
-
-      args = {p_full_name:fullName,p_phone:phone,p_national_id:nationalId,p_city:city};
-      rpcName = 'medora_register_customer';
-    } else {
-      args = {p_phone:phone};
-      rpcName = 'medora_customer_login';
+      if (!/^\d{11}$/.test(phone)) { errorHost.textContent = 'شماره تلفن باید دقیقاً ۱۱ رقم باشد.'; return; }
+      if (city.length < 2) { errorHost.textContent = 'نام شهر محل سکونت را وارد کنید.'; return; }
     }
-
     if (!window.supabase || typeof supabaseClient === 'undefined' || !supabaseClient) {
-      errorHost.textContent = 'اتصال پایگاه داده برقرار نیست.';
-      return;
+      errorHost.textContent = 'اتصال پایگاه داده برقرار نیست.'; return;
     }
-
-    button.disabled = true;
-    button.textContent = mode === 'register' ? 'در حال ثبت‌نام…' : 'در حال ورود…';
-
+    button.disabled = true; button.textContent = mode === 'register' ? 'در حال ثبت‌نام…' : 'در حال ورود…';
     try {
-      const {data,error} = await supabaseClient.rpc(rpcName,args);
-      if (error) throw error;
-      if (!data || !data.id) {
-        throw new Error(mode === 'login'
-          ? 'با این شماره تلفن حسابی پیدا نشد؛ ابتدا ثبت‌نام کنید.'
-          : 'اطلاعات حساب دریافت نشد.');
+      if (mode === 'register') {
+        const phone = digitsOnly($('mcPhone').value);
+        const city = $('mcCity').value.trim();
+        const {error:regError} = await supabaseClient.rpc('medora_register_customer', {
+          p_full_name:fullName,p_phone:phone,p_national_id:nationalId,p_city:city
+        });
+        if (regError) throw regError;
       }
-
-      saveCustomer({
-        id:data.id,
-        full_name:data.full_name,
-        phone:data.phone,
-        city:data.city
+      const {data,error} = await supabaseClient.rpc('medora_customer_login_secure', {
+        p_full_name:fullName,p_national_id:nationalId
       });
-
+      if (error) throw error;
+      if (!data?.id || !data?.session_token) throw new Error('ورود امن انجام نشد. دوباره تلاش کنید.');
+      saveCustomer({
+        id:data.id, full_name:data.full_name, phone:data.phone, city:data.city,
+        avatar_url:data.avatar_url || '', session_token:data.session_token
+      });
       closeCustomerModal();
-
-      if (pendingCheckout) {
-        pendingCheckout = false;
-        window.openCart();
-      } else {
-        alert(mode === 'register' ? 'ثبت‌نام با موفقیت انجام شد.' : 'با موفقیت وارد حساب شدید.');
-      }
+      if (pendingCheckout) { pendingCheckout=false; window.openCart(); }
+      else alert(mode === 'register' ? 'ثبت‌نام با موفقیت انجام شد.' : 'با موفقیت وارد حساب شدید.');
     } catch (error) {
       errorHost.textContent = error.message || 'عملیات انجام نشد. دوباره تلاش کنید.';
-      button.disabled = false;
-      button.textContent = mode === 'register' ? 'ثبت‌نام و ادامه' : 'ورود به حساب';
+      button.disabled=false; button.textContent=mode === 'register' ? 'ثبت‌نام و ادامه' : 'ورود به حساب';
     }
+  }
+
+
+  async function ensureAnnouncementsAdminUI() {
+    const tabs=document.querySelector('.admin-tabs'), area=$('adminArea');
+    if(!tabs||!area||$('medoraAnnouncementsTab')) return;
+    const button=document.createElement('button'); button.id='medoraAnnouncementsTab'; button.type='button'; button.textContent='اطلاع‌رسانی عمومی'; button.style.display='none';
+    button.addEventListener('click',()=>{if(!(typeof currentUser!=='undefined'&&currentUser?.id))return alert('برای انتشار اطلاعیه باید مدیر وارد شده باشد.');tab('announcements',button);loadAdminAnnouncements();});
+    tabs.appendChild(button);
+    const panel=document.createElement('div'); panel.className='admin-panel'; panel.id='panel-announcements';
+    panel.innerHTML=`<h3>اطلاع‌رسانی عمومی</h3><p class="tiny">این اطلاعیه برای همه مشتریان ثبت‌نام‌شده نمایش داده می‌شود و با پیام خصوصی تفاوت دارد.</p>
+      <div class="field"><label>عنوان اطلاعیه</label><input id="medoraAnnouncementTitle" maxlength="160"></div>
+      <div class="field"><label>متن اطلاعیه</label><textarea id="medoraAnnouncementMessage" maxlength="5000"></textarea></div>
+      <button class="btn btn-gold" id="medoraAnnouncementSave">انتشار اطلاعیه</button><div id="medoraAnnouncementsList"></div>`;
+    area.appendChild(panel);
+    $('medoraAnnouncementSave').addEventListener('click',saveAdminAnnouncement);
+  }
+  async function loadAdminAnnouncements() {
+    const host=$('medoraAnnouncementsList'); if(!host||!(typeof currentUser!=='undefined'&&currentUser?.id))return;
+    host.innerHTML='<p class="tiny">در حال دریافت…</p>';
+    const {data,error}=await supabaseClient.rpc('medora_admin_list_announcements');
+    if(error){host.innerHTML=`<p class="medora-calendar-error">${escText(error.message)}</p>`;return;}
+    host.innerHTML=(data||[]).map(a=>`<article class="medora-notice-message"><b>${escText(a.title)}</b><p>${escText(a.message).replace(/\\n/g,'<br>')}</p><small>${new Date(a.created_at).toLocaleString('fa-IR')}</small><button class="btn btn-line" data-ann-delete="${escText(a.id)}">حذف</button></article>`).join('')||'<p class="tiny">هنوز اطلاعیه‌ای ثبت نشده است.</p>';
+    host.querySelectorAll('[data-ann-delete]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('این اطلاعیه حذف شود؟'))return;const {error}=await supabaseClient.rpc('medora_admin_delete_announcement',{p_id:b.dataset.annDelete});if(error)alert(error.message);else loadAdminAnnouncements();}));
+  }
+  async function saveAdminAnnouncement() {
+    const title=$('medoraAnnouncementTitle')?.value.trim(),message=$('medoraAnnouncementMessage')?.value.trim();
+    if(!title||!message){alert('عنوان و متن اطلاعیه را وارد کنید.');return;}
+    const {error}=await supabaseClient.rpc('medora_admin_save_announcement',{p_title:title,p_message:message});
+    if(error){alert(error.message);return;}
+    $('medoraAnnouncementTitle').value='';$('medoraAnnouncementMessage').value='';loadAdminAnnouncements();alert('اطلاعیه منتشر شد.');
+  }
+  function updateMedoraManagementVisibility() {
+    const fab=document.querySelector('.admin-fab');
+    if(fab) fab.style.display=(typeof currentUser!=='undefined'&&currentUser?.id)?'':'none';
+    const ann=$('medoraAnnouncementsTab'); if(ann)ann.style.display=(typeof currentUser!=='undefined'&&currentUser?.id)?'':'none';
   }
 
   window.openCustomerProfile = openCustomerProfile;
   window.openCustomerAccess = openCustomerAccess;
-  const mobileMenu = $('mobileMenu');
-  if (mobileMenu && !mobileMenu.querySelector('[data-medora-profile]')) {
-    const profileLink = document.createElement('button');
-    profileLink.type = 'button'; profileLink.dataset.medoraProfile = 'true';
-    profileLink.textContent = 'پروفایل';
-    profileLink.addEventListener('click', () => { if (typeof window.toggleMedoraMenu === 'function') window.toggleMedoraMenu(false); openCustomerProfile(); });
-    mobileMenu.insertBefore(profileLink, mobileMenu.firstElementChild);
-  }
   window.openCustomerNotifications = openCustomerNotifications;
+  window.openCustomerMessages = openCustomerMessages;
 
   window.openCart = function () {
     if (!customer) {
@@ -633,9 +644,8 @@
     button.textContent = 'در حال ثبت سفارش…';
 
     try {
-      const {data,error} = await supabaseClient.rpc('medora_create_customer_order_with_slot', {
-        p_customer_id:customer.id,
-        p_customer_phone:customer.phone,
+      const {data,error} = await supabaseClient.rpc('medora_customer_create_order_with_slot_secure', {
+        p_session_token:customer.session_token,
         p_booking_date:selectedBookingDate,
         p_booking_slot:selectedBookingSlot,
         p_items:items,
@@ -757,8 +767,8 @@
     const body = document.querySelector('#medoraCustomerModal .mo-body');
 
     try {
-      const {data,error} = await supabaseClient.rpc('medora_customer_get_orders', {
-        p_phone:customer.phone
+      const {data,error} = await supabaseClient.rpc('medora_customer_get_orders_secure', {
+        p_session_token:customer.session_token
       });
 
       if (error) throw error;
@@ -791,6 +801,32 @@
     }
   }
 
+  async function openCustomerMessages() {
+    if (!customer) { openCustomerAccess('login'); return; }
+    showCustomerModal('پیام از مدیر', '<p>در حال دریافت پیام‌ها…</p>', false);
+    const body = document.querySelector('#medoraCustomerModal .mo-body');
+    try {
+      const {data,error} = await supabaseClient.rpc('medora_customer_get_messages_secure', {p_session_token:customer.session_token});
+      if (error) throw error;
+      body.innerHTML = data?.length ? data.map(m => `
+        <article class="medora-notice-message"><div><b>پیام از مدیر</b><small>${new Date(m.created_at).toLocaleString('fa-IR')}</small></div>
+        <p>${escText(m.message).replace(/\\n/g,'<br>')}</p></article>`).join('') :
+        '<div class="medora-empty-notices"><span>✉</span><b>پیامی ندارید</b><p>پیام‌های خصوصی مدیر در این قسمت نمایش داده می‌شوند.</p></div>';
+    } catch(error) { body.innerHTML=`<p class="medora-calendar-error">دریافت پیام‌ها انجام نشد: ${escText(error.message)}</p>`; }
+  }
+
+  async function updateNotificationBadge() {
+    const ids=['medoraAccountNoticeBadge','medoraMenuNoticeBadge'];
+    if(!customer?.session_token) { ids.forEach(id=>{const el=$(id);if(el)el.hidden=true;}); return; }
+    try {
+      const {data,error}=await supabaseClient.rpc('medora_customer_list_announcements',{p_session_token:customer.session_token});
+      if(error) throw error;
+      const seen=localStorage.getItem('medora_announcements_seen_at:' + customer.id) || '';
+      const count=(data||[]).filter(a=>!seen || new Date(a.created_at).getTime()>new Date(seen).getTime()).length;
+      ids.forEach(id=>{const el=$(id);if(el){el.textContent=String(count);el.hidden=count===0;}});
+    } catch { ids.forEach(id=>{const el=$(id);if(el)el.hidden=true;}); }
+  }
+
   async function openCustomerNotifications() {
     if (!customer) {
       openCustomerAccess('login');
@@ -802,17 +838,19 @@
     const body = document.querySelector('#medoraCustomerModal .mo-body');
 
     try {
-      const {data,error} = await supabaseClient.rpc('medora_customer_get_messages', {
-        p_phone:customer.phone
+      const {data,error} = await supabaseClient.rpc('medora_customer_list_announcements', {
+        p_session_token:customer.session_token
       });
 
       if (error) throw error;
+      localStorage.setItem('medora_announcements_seen_at:' + customer.id, new Date().toISOString());
+      updateNotificationBadge();
 
       body.innerHTML = data?.length
         ? data.map(m => `
           <article class="medora-notice-message">
             <div>
-              <b>پیام از مدیر</b>
+              <b>${escText(m.title || 'اطلاعیه مدورا')}</b>
               <small>${new Date(m.created_at).toLocaleString('fa-IR')}</small>
             </div>
             <p>${escText(m.message).replace(/\n/g,'<br>')}</p>
@@ -821,8 +859,8 @@
         : `
           <div class="medora-empty-notices">
             <span>✉</span>
-            <b>پیامی ندارید</b>
-            <p>اگر مدیر برای شما پیامی ارسال کند، در همین بخش نمایش داده می‌شود.</p>
+            <b>اطلاعیه‌ای منتشر نشده است</b>
+            <p>اطلاعیه‌های عمومی مدورا در این قسمت نمایش داده می‌شوند.</p>
           </div>`;
 
     } catch (error) {
@@ -877,6 +915,8 @@
     }
 
     updateCustomerAdminVisibility();
+    ensureAnnouncementsAdminUI();
+    updateMedoraManagementVisibility();
   }
 
   function updateCustomerAdminVisibility() {
@@ -932,7 +972,6 @@ async function loadAdminCustomers() {
       </div>
 
       <div class="medora-admin-customer-data">
-        <span>کد ملی: <b dir="ltr">${escText(c.national_id || '-')}</b></span>
         <span>شهر: <b>${escText(c.city || '-')}</b></span>
         <span>تاریخ ثبت‌نام: <b>${new Date(c.created_at).toLocaleDateString('fa-IR')}</b></span>
       </div>
@@ -1015,6 +1054,8 @@ async function loadAdminCustomers() {
 
   function bindAdminPanels() {
     ensureCustomerAdminUI();
+    ensureAnnouncementsAdminUI();
+    updateMedoraManagementVisibility();
 
     const oldLogin = window.adminLogin;
 
@@ -1022,6 +1063,8 @@ async function loadAdminCustomers() {
       const wrapped = async function () {
         await oldLogin();
         ensureCustomerAdminUI();
+    ensureAnnouncementsAdminUI();
+    updateMedoraManagementVisibility();
         if (isPrimaryAdmin()) loadAdminCustomers();
       };
 
@@ -1035,6 +1078,8 @@ async function loadAdminCustomers() {
       const wrapped = async function () {
         await oldRestore();
         ensureCustomerAdminUI();
+    ensureAnnouncementsAdminUI();
+    updateMedoraManagementVisibility();
         if (isPrimaryAdmin()) loadAdminCustomers();
       };
 
@@ -1076,11 +1121,14 @@ async function loadAdminCustomers() {
 
   renderAccount();
   bindAdminPanels();
+  updateNotificationBadge();
 
   if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth?.onAuthStateChange) {
     supabaseClient.auth.onAuthStateChange(() => {
       setTimeout(() => {
         ensureCustomerAdminUI();
+    ensureAnnouncementsAdminUI();
+    updateMedoraManagementVisibility();
         updateCustomerAdminVisibility();
         if (isPrimaryAdmin()) loadAdminCustomers();
       }, 0);
@@ -1092,6 +1140,7 @@ async function loadAdminCustomers() {
   });
 
   window.addEventListener('focus', () => {
+    updateNotificationBadge();
     if ($('moCartModal') && customer) loadCalendar();
   });
 

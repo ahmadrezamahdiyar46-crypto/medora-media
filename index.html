@@ -82,10 +82,8 @@ header { position: relative; }
 <a href="#services" onclick="toggleMedoraMenu(false)">خدمات</a>
 <a href="#portfolio" onclick="toggleMedoraMenu(false)">نمونه‌کارها</a>
 <a href="#contact" onclick="toggleMedoraMenu(false)">تماس با ما</a>
-<button type="button" data-medora-profile onclick="toggleMedoraMenu(false);openCustomerProfile()">پروفایل</button>
 <button type="button" data-medora-account-entry onclick="toggleMedoraMenu(false);openCustomerAccess()">ثبت‌نام / ورود</button>
-<button type="button" data-medora-notifications onclick="toggleMedoraMenu(false);openCustomerNotifications()">اطلاع‌رسانی</button>
-<button type="button" data-medora-my-orders onclick="toggleMedoraMenu(false);openMyOrders()">سفارش‌های من</button>
+<button type="button" data-medora-notifications onclick="toggleMedoraMenu(false);openCustomerNotifications()">اطلاع‌رسانی <b class="medora-unread-badge" id="medoraMenuNoticeBadge" hidden>0</b></button>
 <button type="button" data-medora-cart onclick="toggleMedoraMenu(false);openCart()">تکمیل سفارش</button>
 </div></header>
 <main id="homeView">
@@ -100,7 +98,7 @@ header { position: relative; }
 <footer class="footer"><div class="wrap footer-row"><span id="footerCopy">© تمامی حقوق برای گروه رسانه‌ای مدورا محفوظ است.</span><b class="goldtxt">MEDORA MEDIA TEAM</b><span id="footerAddress">شیراز، سه‌راه آستانه، پاساژ بین‌الحرمین، بلوک A</span>
 <div id="enamadSlot" class="enamad-slot" hidden aria-label="نماد اعتماد الکترونیکی"></div>
 </div></footer>
-<button class="admin-fab" onclick="openAdmin()">⚙ پنل مدیریت</button>
+<button class="admin-fab" style="display:none" onclick="openAdmin()">⚙ پنل مدیریت</button>
 <div class="modal" id="adminModal"><div class="dialog">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>پنل مدیریت مدورا</h2><button class="btn btn-line" onclick="closeModal('adminModal')">بستن ✕</button></div>
 <div class="notice" id="adminNotice">ورود مدیر از طریق حساب امن Supabase انجام می‌شود. اطلاعات سایت و نمونه‌کارها پس از ذخیره در فضای آنلاین ثبت می‌شوند.</div>

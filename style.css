@@ -192,3 +192,13 @@ img, video, iframe {
     white-space: nowrap;
   }
 }
+
+
+/* MEDORA premium hero refinement */
+.hero{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 82% 45%,#b995511c 0,transparent 38%),linear-gradient(115deg,#090909 0%,#11100d 52%,#080808 100%)}
+.hero:before{content:"";position:absolute;z-index:-1;inset:-35%;background:conic-gradient(from 25deg at 72% 45%,transparent 0 18%,#c5a15b12 23%,transparent 31% 68%,#c5a15b0b 76%,transparent 83%);filter:blur(28px);animation:medoraHeroGlow 18s linear infinite}
+.hero:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,transparent 0 58%,#c5a15b08 100%);pointer-events:none}
+.hero-logo{position:relative;filter:drop-shadow(0 0 30px #c5a15b2b)}
+.hero-logo:before{content:"";position:absolute;inset:8%;border:1px solid #c5a15b35;border-radius:50%;box-shadow:0 0 55px #c5a15b16,inset 0 0 40px #c5a15b0b;pointer-events:none}
+@keyframes medoraHeroGlow{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.hero:before{animation:none}}
