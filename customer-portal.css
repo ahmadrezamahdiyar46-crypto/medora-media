@@ -108,3 +108,5 @@
 .medora-account-pop button{display:flex;align-items:center;justify-content:flex-start;gap:4px}
 .medora-account-pop button .medora-unread-badge{margin-right:auto}
 .medora-menu .medora-unread-badge{margin-right:7px;vertical-align:middle}
+
+.medora-personal-dashboard{display:grid;grid-template-columns:1fr;gap:12px}.medora-dashboard-welcome{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);margin-bottom:4px}.medora-dashboard-welcome b{color:var(--gold);font-size:18px}.medora-dashboard-welcome p{margin:6px 0 0;color:var(--muted)}.medora-personal-dashboard .btn{width:100%;text-align:center}

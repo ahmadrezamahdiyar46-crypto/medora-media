@@ -83,32 +83,9 @@
 
     host.innerHTML = `
       <div class="medora-account-box">
-        <span class="medora-account-name">${escText(customer.full_name)}</span>
-        <button type="button" class="medora-account-toggle" id="medoraAccountToggle" aria-label="باز کردن پنل شخصی" aria-expanded="false">پنل شخصی ⌄</button>
-        <div class="medora-account-pop" id="medoraAccountPop" hidden>
-          <button type="button" data-account-action="profile"><span>◉</span> پروفایل</button>
-          <button type="button" data-account-action="orders"><span>▤</span> سفارش‌های من</button>
-          <button type="button" data-account-action="messages"><span>✉</span> پیام از مدیر</button>
-          <button type="button" data-account-action="notices"><span>◈</span> اطلاع‌رسانی <b class="medora-unread-badge" id="medoraAccountNoticeBadge" hidden>0</b></button>
-          <button type="button" data-account-action="cart"><span>＋</span> تکمیل سفارش</button>
-          <button type="button" id="medoraLogoutButton"><span>↪</span> خروج از حساب کاربری</button>
-        </div>
+        <span class="medora-account-name" aria-label="نام مشتری">${escText(customer.full_name)}</span>
+        <button type="button" class="medora-account-toggle" id="medoraLogoutButton" aria-label="خروج از حساب کاربری">خروج از حساب</button>
       </div>`;
-
-    $('medoraAccountToggle').addEventListener('click', () => {
-      const pop = $('medoraAccountPop');
-      pop.hidden = !pop.hidden;
-      $('medoraAccountToggle').setAttribute('aria-expanded', String(!pop.hidden));
-    });
-    $('medoraAccountPop').querySelectorAll('[data-account-action]').forEach(btn => btn.addEventListener('click', () => {
-      $('medoraAccountPop').hidden = true;
-      const action = btn.dataset.accountAction;
-      if (action === 'profile') openCustomerProfile();
-      if (action === 'orders') openCustomerOrders();
-      if (action === 'messages') openCustomerMessages();
-      if (action === 'notices') openCustomerNotifications();
-      if (action === 'cart') window.openCart();
-    }));
 
     $('medoraLogoutButton').addEventListener('click', async () => {
       try { if (customer?.session_token) await supabaseClient.rpc('medora_customer_logout_secure',{p_session_token:customer.session_token}); } catch {}
@@ -118,30 +95,43 @@
       closeCustomerModal();
       alert('از حساب کاربری خارج شدید.');
     });
+    updateCustomerPanelButton();
   }
 
-  function accessForm(mode = 'register') {
-    const isRegister = mode === 'register';
-    return `
-      <div class="medora-auth-intro">
-        <span class="eyebrow">MEDORA CUSTOMER</span>
-        <h3>${isRegister ? 'ساخت حساب کاربری' : 'ورود به حساب کاربری'}</h3>
-        <p>${isRegister ? 'اطلاعات خود را وارد کنید تا سفارش‌ها و رزروها در حساب شما ثبت شود.' : 'برای ورود، نام و نام خانوادگی و کد ملی ثبت‌شده را وارد کنید.'}</p>
-      </div>
-      <form id="medoraCustomerForm" class="medora-customer-form" data-mode="${mode}" novalidate>
-        ${isRegister ? `
-          <label for="mcFullName">نام و نام خانوادگی</label><input id="mcFullName" maxlength="100" autocomplete="name" required>
-          <label for="mcPhone">شماره تلفن</label><input id="mcPhone" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="مثلاً 09123456789" required>
-          <label for="mcNationalId">کد ملی</label><input id="mcNationalId" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="۱۰ رقم کد ملی" required>
-          <label for="mcCity">شهر محل سکونت</label><input id="mcCity" maxlength="60" autocomplete="address-level2" placeholder="مثلاً شیراز" required>
-        ` : `
-          <label for="mcFullName">نام و نام خانوادگی</label><input id="mcFullName" maxlength="100" autocomplete="name" required>
-          <label for="mcNationalId">کد ملی</label><input id="mcNationalId" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="۱۰ رقم کد ملی" required>
-        `}
-        <button class="btn btn-gold medora-auth-submit" type="submit">${isRegister ? 'ثبت‌نام و ادامه' : 'ورود به حساب'}</button>
-        <button class="medora-auth-switch" type="button" id="medoraAuthSwitch">${isRegister ? 'قبلاً ثبت‌نام کرده‌ام؛ ورود' : 'حساب ندارم؛ ثبت‌نام'}</button>
-        <p class="medora-auth-error" id="medoraAuthError" aria-live="polite"></p>
-      </form>`;
+  function updateCustomerPanelButton() {
+    const fab = document.querySelector('.admin-fab');
+    if (!fab) return;
+    const admin = typeof isMedoraPrimaryAdmin === 'function' && isMedoraPrimaryAdmin();
+    if (customer) {
+      fab.style.display = '';
+      fab.textContent = 'پنل شخصی';
+      fab.onclick = openCustomerDashboard;
+    } else if (admin) {
+      fab.style.display = '';
+      fab.textContent = '⚙ پنل مدیریت';
+      fab.onclick = () => openAdmin();
+    } else {
+      fab.style.display = 'none';
+    }
+  }
+
+  function openCustomerDashboard() {
+    if (!customer) { openCustomerAccess('login'); return; }
+    showCustomerModal('پنل شخصی مشتری', `
+      <div class="medora-personal-dashboard">
+        <div class="medora-dashboard-welcome"><b>${escText(customer.full_name)}</b><p>به پنل شخصی مدورا خوش آمدید</p></div>
+        <button type="button" class="btn btn-line" data-dashboard-action="profile">پروفایل من</button>
+        <button type="button" class="btn btn-line" data-dashboard-action="orders">سفارش‌های من</button>
+        <button type="button" class="btn btn-line" data-dashboard-action="messages">پیام‌های مدیر</button>
+        <button type="button" class="btn btn-gold" data-dashboard-action="cart">تکمیل سفارش</button>
+      </div>`, false);
+    document.querySelectorAll('[data-dashboard-action]').forEach(button => button.addEventListener('click', () => {
+      const action = button.dataset.dashboardAction;
+      if (action === 'profile') openCustomerProfile();
+      if (action === 'orders') openCustomerOrders();
+      if (action === 'messages') openCustomerMessages();
+      if (action === 'cart') { closeCustomerModal(); window.openCart(); }
+    }));
   }
 
   function bindDigitInput(el, max) {
@@ -326,11 +316,12 @@
     $('medoraAnnouncementTitle').value='';$('medoraAnnouncementMessage').value='';loadAdminAnnouncements();alert('اطلاعیه منتشر شد.');
   }
   function updateMedoraManagementVisibility() {
+    updateCustomerPanelButton();
     const fab=document.querySelector('.admin-fab');
-    if(fab) fab.style.display=(typeof currentUser!=='undefined'&&currentUser?.id)?'':'none';
-    const ann=$('medoraAnnouncementsTab'); if(ann)ann.style.display=(typeof currentUser!=='undefined'&&currentUser?.id)?'':'none';
+    const ann=$('medoraAnnouncementsTab'); if(ann)ann.style.display=(typeof isMedoraPrimaryAdmin==='function'&&isMedoraPrimaryAdmin())?'':'none';
   }
 
+  window.openCustomerDashboard = openCustomerDashboard;
   window.openCustomerProfile = openCustomerProfile;
   window.openCustomerAccess = openCustomerAccess;
   window.openCustomerNotifications = openCustomerNotifications;
