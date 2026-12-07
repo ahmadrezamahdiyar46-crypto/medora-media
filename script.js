@@ -3,7 +3,7 @@ const SUPABASE_URL=window.MEDORA_CONFIG?.SUPABASE_URL||'';
 const SUPABASE_PUBLISHABLE_KEY=window.MEDORA_CONFIG?.SUPABASE_PUBLISHABLE_KEY||'';
 const supabaseClient=(window.supabase && SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY &&
   !SUPABASE_PUBLISHABLE_KEY.includes('PASTE_YOUR_'))
-  ? window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:true}}) : null;
+  ? window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}) : null;
 const onlineReady=()=>!!supabaseClient;
 const $=id=>document.getElementById(id);
 const DEFAULT_SITE={
@@ -114,12 +114,31 @@ async function adminLogout(){
   $('adminArea').hidden=true;$('loginBox').hidden=false;$('adminPassword').value='';
 }
 async function restoreSession(){
-  // مدیریت فقط پس از ورود صریح در همین بازدید فعال می‌شود؛ نشست قدیمی نباید دکمه مدیریت را نشان دهد.
   currentUser=null;
-  if(onlineReady()){
-    try{await supabaseClient.auth.signOut({scope:'local'});}catch{}
+  if(!onlineReady()){
+    updateAdminAccessVisibility();
+    if(typeof window.updateMedoraManagementVisibility==='function')window.updateMedoraManagementVisibility();
+    return;
   }
-  updateAdminAccessVisibility();
+  const {data}=await supabaseClient.auth.getSession();
+  const user=data?.session?.user;
+  if(!user){
+    updateAdminAccessVisibility();
+    if(typeof window.updateMedoraManagementVisibility==='function')window.updateMedoraManagementVisibility();
+    return;
+  }
+  const {data:profile,error}=await supabaseClient.from('profiles').select('role').eq('id',user.id).maybeSingle();
+  if(!error&&profile?.role==='admin'&&String(user.email||'').toLowerCase()===MEDORA_PRIMARY_ADMIN_EMAIL){
+    currentUser=user;
+    updateAdminAccessVisibility();
+    $('loginBox').hidden=true;$('adminArea').hidden=false;
+    $('adminIdentity').textContent='وارد شده: '+user.email;
+    fillAdmin();renderAdminLists();
+    if(isMedoraPrimaryAdmin())await loadAdminAccess();
+  }else{
+    await supabaseClient.auth.signOut({scope:'local'});
+    updateAdminAccessVisibility();
+  }
   if(typeof window.updateMedoraManagementVisibility==='function')window.updateMedoraManagementVisibility();
 }
 async function loadAdminAccess(){
