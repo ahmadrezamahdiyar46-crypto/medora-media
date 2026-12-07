@@ -37,11 +37,26 @@ function safeParse(raw,fallback){try{return raw?JSON.parse(raw):fallback}catch{r
 function persistLocal(){localStorage.setItem('medora_site_text',JSON.stringify(site));localStorage.setItem('medora_services_v3',JSON.stringify(services));localStorage.setItem('medora_works_v3',JSON.stringify(works))}
 function esc(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function setTheme(name){const allowed=['luxury','silver','turquoise-light','navy-gold','charcoal-silver','minimal'];if(!allowed.includes(name))return;site.theme=name;document.body.dataset.theme=name==='luxury'?'':name;persistLocal();const status=$('themeSaveStatus');if(status)status.textContent='در حال ذخیره قالب...';saveSettingsOnline().then(()=>{if(status)status.textContent='قالب با موفقیت برای همه بازدیدکنندگان ذخیره شد.';alert('قالب سایت با موفقیت ذخیره شد.')}).catch(e=>{if(status)status.textContent='قالب فقط در این دستگاه اعمال شد؛ ذخیره آنلاین ناموفق بود.';alert('قالب در این دستگاه اعمال شد اما آنلاین ذخیره نشد: '+e.message)})}
+function setTextPalette(name){
+ const allowed=['ivory','ice','champagne','mint','lavender','rose','silver','white'];
+ if(!allowed.includes(name))return;
+ site.textPalette=name;
+ document.body.dataset.textPalette=name;
+ persistLocal();
+ const status=$('textPaletteSaveStatus');
+ if(status)status.textContent='در حال ذخیره رنگ متن...';
+ saveSettingsOnline().then(()=>{
+  if(status)status.textContent='رنگ متن برای همه بازدیدکنندگان ذخیره شد.';
+ }).catch(e=>{
+  if(status)status.textContent='رنگ متن در این دستگاه اعمال شد؛ ذخیره آنلاین ناموفق بود: '+e.message;
+ });
+}
 function applySite(){
 const keys=['welcomeTitle','welcomeText','heroLine1','heroLine2','heroDesc','servicesTitle','servicesIntro','portfolioTitle','portfolioIntro','contactTitle','contactIntro','footerCopy','phone','address','addressHeading','phoneHeading'];
 keys.forEach(k=>{const el=$(k);if(el)el.textContent=site[k]??''});
 $('footerAddress').textContent=site.address||'';$('waLink').href=site.whatsapp||'#';$('tgLink').href=site.telegram||'#';$('mapLink').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(site.address||'');
 document.body.dataset.theme=site.theme==='luxury'?'':(site.theme||'');
+ document.body.dataset.textPalette=site.textPalette||'ivory';
 }
 function renderServices(){
 $('serviceGrid').innerHTML=services.filter(s=>s.active!==false).map(s=>`<article class="service-card" onclick="openService('${esc(s.id)}')"><div class="service-icon">${esc(s.icon)}</div><h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p><div class="service-bottom"><span>${Number(s.price)>0?'از '+Number(s.price).toLocaleString('fa-IR')+' تومان':'مشاهده جزئیات و تعرفه'}</span><span>←</span></div></article>`).join('');
