@@ -18,7 +18,7 @@ contactTitle:'راه‌های ارتباطی',contactIntro:'برای مشاور�
 footerCopy:'© تمامی حقوق برای گروه رسانه‌ای مدورا محفوظ است.',
 phone:'09911945855',address:'شیراز، سه‌راه آستانه، پاساژ بین‌الحرمین، بلوک A',
 telegram:'https://t.me/',whatsapp:'https://wa.me/989911945855',
-addressHeading:'نشانی مدورا',phoneHeading:'ارتباط با ما',theme:'luxury',animations:{welcome:true,hover:true,scroll:true}
+addressHeading:'نشانی مدورا',phoneHeading:'ارتباط با ما',theme:'luxury',animations:{welcome:true,hover:true,scroll:true,cinematic:true}
 };
 const DEFAULT_SERVICES=[
 {id:'photo',name:'عکاسی حرفه‌ای',icon:'📸',short:'ثبت لحظه‌ها با نگاه هنری',desc:'عکاسی پرتره، مراسم، محصول و فضای کسب‌وکار.',detail:'از برنامه‌ریزی تا ثبت و انتخاب تصاویر نهایی، با توجه به نیاز و هویت بصری پروژه.',price:0,packages:[],features:['مشاوره پیش از اجرا','انتخاب و اصلاح تصاویر','تحویل فایل باکیفیت']},
@@ -330,11 +330,12 @@ applySite();applyAnimationSettings();renderServices();renderWorks();loadOnlineCo
 
 // MEDORA animation preferences - persisted in site_settings for all visitors.
 function applyAnimationSettings(){
-  const prefs={welcome:true,hover:true,scroll:true,...(site.animations||{})};
+  const prefs={welcome:true,hover:true,scroll:true,cinematic:true,...(site.animations||{})};
   document.body.classList.toggle('no-welcome-animation',!prefs.welcome);
   document.body.classList.toggle('no-hover-animation',!prefs.hover);
   document.body.classList.toggle('no-scroll-animation',!prefs.scroll);
-  const fields={animWelcome:'welcome',animHover:'hover',animScroll:'scroll'};
+  document.body.classList.toggle('no-cinematic-motion',!prefs.cinematic);
+  const fields={animWelcome:'welcome',animHover:'hover',animScroll:'scroll',animCinematic:'cinematic'};
   Object.entries(fields).forEach(([id,key])=>{const el=$(id);if(el)el.checked=!!prefs[key]});
   initScrollReveal();
 }
@@ -368,7 +369,8 @@ async function saveAnimationSettings(){
   site.animations={
     welcome:$('animWelcome').checked,
     hover:$('animHover').checked,
-    scroll:$('animScroll').checked
+    scroll:$('animScroll').checked,
+    cinematic:$('animCinematic').checked
   };
   applyAnimationSettings();
   persistLocal();
