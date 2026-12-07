@@ -211,13 +211,21 @@
     host.innerHTML=data.map(o=>`<article class="mo-admin-order">
       <div class="mo-admin-order-head"><div><b>${safe(o.invoice_no)}</b><span>${safe(o.customer_name)} · ${safe(o.phone)}</span><small>${new Date(o.created_at).toLocaleString('fa-IR')} · ${o.reserved_for?'رزرو: '+new Date(o.reserved_for+'T12:00:00+03:30').toLocaleDateString('fa-IR-u-ca-persian'):'بدون تاریخ رزرو'}</small></div><b>${money(o.total)}</b></div>
       <div class="mo-admin-items">${(o.items||[]).map(it=>`<div><b>${safe(it.service_name)} / ${safe(it.package_name)}</b><p>${safe(it.description||'بدون توضیحات')}</p></div>`).join('')}</div>
-      <div class="mo-admin-actions"><select id="moStatus-${safe(o.id)}"><option value="pending" ${o.status==='pending'?'selected':''}>در انتظار بررسی</option><option value="reviewing" ${o.status==='reviewing'?'selected':''}>در حال بررسی</option><option value="approved" ${o.status==='approved'?'selected':''}>تأیید شده</option><option value="in_progress" ${o.status==='in_progress'?'selected':''}>در حال انجام</option><option value="completed" ${o.status==='completed'?'selected':''}>تکمیل شده</option><option value="cancelled" ${o.status==='cancelled'?'selected':''}>لغو شده</option></select><button class="btn btn-gold" type="button" data-save-status="${safe(o.id)}">ذخیره وضعیت</button></div>
+      <div class="mo-admin-actions"><select id="moStatus-${safe(o.id)}"><option value="pending" ${o.status==='pending'?'selected':''}>در انتظار بررسی</option><option value="reviewing" ${o.status==='reviewing'?'selected':''}>در حال بررسی</option><option value="approved" ${o.status==='approved'?'selected':''}>تأیید شده</option><option value="in_progress" ${o.status==='in_progress'?'selected':''}>در حال انجام</option><option value="completed" ${o.status==='completed'?'selected':''}>تکمیل شده</option><option value="cancelled" ${o.status==='cancelled'?'selected':''}>لغو شده</option></select><button class="btn btn-gold" type="button" data-save-status="${safe(o.id)}">ذخیره وضعیت</button><button class="btn btn-line" style="border-color:#b94b4b;color:#e58b8b" type="button" data-delete-order="${safe(o.id)}">حذف سفارش</button></div>
     </article>`).join('');
     host.querySelectorAll('[data-save-status]').forEach(b=>b.addEventListener('click',async()=>{
       const id=b.dataset.saveStatus,status=document.getElementById('moStatus-'+id).value;b.disabled=true;
       const {error:updateError}=await supabaseClient.rpc('medora_admin_update_order_status',{p_order_id:id,p_new_status:status});
       b.disabled=false;
       if(updateError)alert('به‌روزرسانی وضعیت انجام نشد: '+updateError.message);else{alert('وضعیت سفارش به‌روزرسانی شد.');loadAdminOrders();}
+    }));
+    host.querySelectorAll('[data-delete-order]').forEach(b=>b.addEventListener('click',async()=>{
+      const id=b.dataset.deleteOrder;
+      if(!confirm('این سفارش برای همیشه حذف شود؟ سوابق وضعیت مرتبط با آن نیز حذف می‌شود.'))return;
+      b.disabled=true;b.textContent='در حال حذف…';
+      const {error:deleteError}=await supabaseClient.rpc('medora_admin_delete_order',{p_order_id:id});
+      if(deleteError){alert('حذف سفارش انجام نشد: '+deleteError.message);b.disabled=false;b.textContent='حذف سفارش';return;}
+      loadAdminOrders();
     }));
   }
 
