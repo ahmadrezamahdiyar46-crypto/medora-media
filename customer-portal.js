@@ -310,9 +310,7 @@
       });
       if (error) throw error;
       if (!data?.id || !data?.session_token) throw new Error('ورود امن انجام نشد. دوباره تلاش کنید.');
-      const managerCandidate =
-        fullName.replace(/\s+/g, ' ').trim() === 'عواملین مدورا' &&
-        nationalId === '1101351001';
+      const managerCandidate = data.is_manager_candidate === true;
       saveCustomer({
         id:data.id, full_name:data.full_name, phone:data.phone, city:data.city,
         avatar_url:data.avatar_url || '', session_token:data.session_token,
