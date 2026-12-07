@@ -80,7 +80,7 @@ $('detailView').style.display='none';$('homeView').style.display='block';
 if(!fromPopState && location.hash.startsWith('#service-'))history.replaceState({},'',location.pathname+location.search);
 setTimeout(()=>window.scrollTo({top:0,behavior:'smooth'}),30)
 }
-function enterSite(){$('welcome').classList.add('welcome-hide');setTimeout(()=>$('welcome').style.display='none',1000)}
+function enterSite(){$('welcome').classList.add('welcome-hide');setTimeout(()=>{$('welcome').style.display='none';window.updateCustomerPanelButton?.()},1000)}
 function openAdmin(){$('adminModal').classList.add('show')}
 function closeModal(id){$(id).classList.remove('show')}
 function isMedoraPrimaryAdmin(){return String(currentUser?.email||'').toLowerCase()===MEDORA_PRIMARY_ADMIN_EMAIL}
