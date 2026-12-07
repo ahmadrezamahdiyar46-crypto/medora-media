@@ -291,22 +291,88 @@ if(!confirm('این خدمت حذف شود؟'))return;
 const {error}=await supabaseClient.from('services').delete().eq('id',id);if(error){alert('حذف انجام نشد: '+error.message);return}
 services=services.filter(s=>s.id!==id);persistLocal();renderServices();renderAdminLists();
 }
-async function saveWork(){
-if(!onlineReady()){alert('ابتدا اتصال Supabase را در config.js کامل کنید.');return}
-const title=$('w_title').value.trim(),file=$('w_file').files[0],link=$('w_image').value.trim();
-if(!title){alert('عنوان نمونه‌کار را وارد کنید.');return}if(!file&&!link){alert('یک عکس یا فیلم انتخاب کنید یا لینک فایل بدهید.');return}
-let mediaUrl=link,type=/\.(mp4|webm|mov)(\?|$)/i.test(link)?'video':'image';
-if(file){
-const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_'),path=Date.now()+'-'+safeName;
-const {error:uploadError}=await supabaseClient.storage.from('medora-portfolio').upload(path,file,{upsert:false,contentType:file.type});
-if(uploadError){alert('بارگذاری فایل ناموفق بود: '+uploadError.message);return}
-const {data}=supabaseClient.storage.from('medora-portfolio').getPublicUrl(path);mediaUrl=data.publicUrl;type=file.type.startsWith('video/')?'video':'image';
+let medoraWorkSaving=false;
+function setWorkUploadStatus(message,percent=null,error=false){
+ const box=$('w_upload_status'),bar=$('w_upload_bar'),label=$('w_upload_label');
+ if(!box)return;
+ box.hidden=!message;
+ if(label)label.textContent=message||'';
+ if(bar){bar.style.width=percent===null?'0%':Math.max(0,Math.min(100,percent))+'%';bar.parentElement.hidden=percent===null;}
+ box.classList.toggle('is-error',!!error);
 }
-const row={title,description:$('w_desc').value,service_id:$('w_service').value||null,media_url:mediaUrl,media_type:type};
-const {data,error}=await supabaseClient.from('portfolio').insert(row).select().single();
-if(error){alert('ثبت نمونه‌کار ناموفق بود: '+error.message);return}
-works.unshift({id:data.id,title:data.title,desc:data.description||'',image:data.media_url,type:data.media_type,service:data.service_id});
-persistLocal();renderWorks();renderAdminLists();['w_title','w_desc','w_image'].forEach(k=>$(k).value='');$('w_file').value='';alert('نمونه‌کار در فضای آنلاین ثبت شد.');
+async function uploadMedoraPortfolioFile(file,path){
+ const bucket=supabaseClient.storage.from('medora-portfolio');
+ if(file.size>6*1024*1024){
+  if(!window.tus?.Upload)throw new Error('ابزار بارگذاری مطمئن فایل‌های بزرگ بارگذاری نشده است. صفحه را تازه‌سازی کنید.');
+  const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session?.access_token)throw new Error('نشست مدیر منقضی شده است؛ دوباره وارد پنل مدیریت شوید.');
+  const cfg=window.MEDORA_CONFIG||{};
+  return await new Promise((resolve,reject)=>{
+   const upload=new window.tus.Upload(file,{
+    endpoint:'https://jalsvqvxidmfhsjpafrr.storage.supabase.co/storage/v1/upload/resumable',
+    retryDelays:[0,2000,5000,10000,20000],
+    headers:{authorization:'Bearer '+session.access_token,apikey:cfg.SUPABASE_PUBLISHABLE_KEY||'', 'x-upsert':'false'},
+    uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,
+    metadata:{bucketName:'medora-portfolio',objectName:path,contentType:file.type||'application/octet-stream',cacheControl:'3600'},
+    chunkSize:6*1024*1024,
+    onError:error=>reject(error),
+    onProgress:(sent,total)=>setWorkUploadStatus('در حال بارگذاری مطمئن فایل: '+Math.round(sent/total*100)+'٪',sent/total*100),
+    onSuccess:()=>resolve()
+   });
+   upload.findPreviousUploads().then(previous=>{
+    if(previous.length)upload.resumeFromPreviousUpload(previous[0]);
+    upload.start();
+   }).catch(reject);
+  });
+ }
+ setWorkUploadStatus('در حال بارگذاری فایل...',null);
+ const {error}=await bucket.upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream',cacheControl:'3600'});
+ if(error)throw error;
+}
+async function saveWork(event){
+ event?.preventDefault?.();event?.stopPropagation?.();
+ if(medoraWorkSaving)return;
+ if(!onlineReady()){alert('ابتدا اتصال Supabase را در config.js کامل کنید.');return}
+ const title=$('w_title').value.trim(),file=$('w_file').files[0],link=$('w_image').value.trim();
+ if(!title){alert('عنوان نمونه‌کار را وارد کنید.');return}
+ if(!file&&!link){alert('یک عکس یا فیلم انتخاب کنید یا لینک فایل بدهید.');return}
+ if(file&&!file.type.startsWith('image/')&&!file.type.startsWith('video/')){alert('فقط فایل عکس یا ویدئو قابل ثبت است.');return}
+ const button=document.querySelector('#panel-works button[onclick*="saveWork"]');
+ medoraWorkSaving=true;if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='در حال آماده‌سازی...'}
+ let uploadedPath=null;
+ try{
+  let mediaUrl=link,type=/\.(mp4|webm|mov|m4v)(\?|$)/i.test(link)?'video':'image';
+  if(file){
+   const ext=(file.name.match(/\.([a-z0-9]{1,8})$/i)||[])[1]||'bin';
+   const path='works/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'.'+ext.toLowerCase();
+   uploadedPath=path;
+   setWorkUploadStatus(file.size>6*1024*1024?'در حال شروع بارگذاری مرحله‌ای...':'در حال بارگذاری فایل...',0);
+   await uploadMedoraPortfolioFile(file,path);
+   const {data}=supabaseClient.storage.from('medora-portfolio').getPublicUrl(path);
+   mediaUrl=data.publicUrl;type=file.type.startsWith('video/')?'video':'image';
+  }
+  setWorkUploadStatus('فایل بارگذاری شد؛ در حال ثبت اطلاعات نمونه‌کار...',100);
+  const row={title,description:$('w_desc').value,service_id:$('w_service').value||null,media_url:mediaUrl,media_type:type};
+  const {data,error}=await supabaseClient.from('portfolio').insert(row).select().single();
+  if(error)throw error;
+  works.unshift({id:data.id,title:data.title,desc:data.description||'',image:data.media_url,type:data.media_type,service:data.service_id});
+  persistLocal();renderWorks();renderAdminLists();
+  ['w_title','w_desc','w_image'].forEach(k=>$(k).value='');$('w_file').value='';
+  setWorkUploadStatus('نمونه‌کار با موفقیت ثبت شد.',100);
+  alert('نمونه‌کار با موفقیت در سایت ثبت شد.');
+ }catch(error){
+  console.error('Medora portfolio upload failed:',error);
+  if(uploadedPath){
+   try{await supabaseClient.storage.from('medora-portfolio').remove([uploadedPath])}catch(cleanupError){console.warn('Upload cleanup failed:',cleanupError)}
+  }
+  const detail=error?.message||error?.error||String(error);
+  setWorkUploadStatus('ثبت نمونه‌کار انجام نشد: '+detail,null,true);
+  alert('ثبت نمونه‌کار انجام نشد.\n'+detail);
+ }finally{
+  medoraWorkSaving=false;
+  if(button){button.disabled=false;button.textContent=button.dataset.originalText||'بارگذاری و افزودن نمونه‌کار';delete button.dataset.originalText}
+ }
 }
 async function delWork(id){
 if(!onlineReady()){alert('ابتدا اتصال Supabase را در config.js کامل کنید.');return}
