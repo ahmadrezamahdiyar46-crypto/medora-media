@@ -3,7 +3,7 @@ const SUPABASE_URL=window.MEDORA_CONFIG?.SUPABASE_URL||'';
 const SUPABASE_PUBLISHABLE_KEY=window.MEDORA_CONFIG?.SUPABASE_PUBLISHABLE_KEY||'';
 const supabaseClient=(window.supabase && SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY &&
   !SUPABASE_PUBLISHABLE_KEY.includes('PASTE_YOUR_'))
-  ? window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY) : null;
+  ? window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:true}}) : null;
 const onlineReady=()=>!!supabaseClient;
 const $=id=>document.getElementById(id);
 const DEFAULT_SITE={
@@ -90,13 +90,14 @@ function tab(name,btn){
   if(name==='access')loadAdminAccess();
 }
 async function adminLogin(){
-if(!onlineReady()){alert('ابتدا کلید عمومی Supabase را در فایل config.js وارد کنید.');return}
-const email=$('adminEmail').value.trim(),password=$('adminPassword').value;
+if(!onlineReady()){alert('اتصال Supabase در دسترس نیست.');return}
+const email=$('adminEmail').value.trim().toLowerCase(),password=$('adminPassword').value;
+if(email!==MEDORA_PRIMARY_ADMIN_EMAIL){alert('این حساب، حساب مدیر اصلی مدورا نیست.');return}
 if(!password){alert('رمز عبور را وارد کنید.');return}
 const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-if(error){alert('ورود ناموفق بود. ایمیل و رمز حساب Supabase را بررسی کنید.');return}
+if(error){alert('ورود ناموفق بود. ایمیل و رمز حساب مدیر را بررسی کنید.');return}
 const {data:profile,error:profileError}=await supabaseClient.from('profiles').select('role').eq('id',data.user.id).maybeSingle();
-if(profileError||profile?.role!=='admin'){await supabaseClient.auth.signOut();alert('این حساب در جدول profiles دسترسی مدیر ندارد.');return}
+if(profileError||profile?.role!=='admin'||String(data.user.email||'').toLowerCase()!==MEDORA_PRIMARY_ADMIN_EMAIL){await supabaseClient.auth.signOut({scope:'local'});alert('این حساب تأییدشده مدیر اصلی مدورا نیست.');return}
 currentUser=data.user;updateAdminAccessVisibility();$('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+email;
 await loadOnlineContent();fillAdmin();renderAdminLists();await seedServicesIfEmpty();
 if(isMedoraPrimaryAdmin())await loadAdminAccess();
@@ -113,16 +114,13 @@ async function adminLogout(){
   $('adminArea').hidden=true;$('loginBox').hidden=false;$('adminPassword').value='';
 }
 async function restoreSession(){
-if(!onlineReady())return;
-const {data}=await supabaseClient.auth.getSession();if(!data.session)return;
-const user=data.session.user;
-const {data:profile}=await supabaseClient.from('profiles').select('role').eq('id',user.id).maybeSingle();
-if(profile?.role==='admin'){
-  currentUser=user;updateAdminAccessVisibility();
-  $('loginBox').hidden=true;$('adminArea').hidden=false;$('adminIdentity').textContent='وارد شده: '+(user.email||'مدیر');
-  fillAdmin();renderAdminLists();
-  if(isMedoraPrimaryAdmin())await loadAdminAccess();
-}
+  // مدیریت فقط پس از ورود صریح در همین بازدید فعال می‌شود؛ نشست قدیمی نباید دکمه مدیریت را نشان دهد.
+  currentUser=null;
+  if(onlineReady()){
+    try{await supabaseClient.auth.signOut({scope:'local'});}catch{}
+  }
+  updateAdminAccessVisibility();
+  if(typeof window.updateMedoraManagementVisibility==='function')window.updateMedoraManagementVisibility();
 }
 async function loadAdminAccess(){
   const list=$('adminAccessList'),notice=$('adminAccessNotice');
