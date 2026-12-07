@@ -117,6 +117,11 @@
   function updateCustomerPanelButton() {
     const fab = document.querySelector('.admin-fab');
     if (!fab) return;
+    const welcome = document.getElementById('welcome');
+    if (welcome && getComputedStyle(welcome).display !== 'none') {
+      fab.style.display = 'none';
+      return;
+    }
     const admin = !!(typeof currentUser !== 'undefined' && currentUser?.id && typeof isMedoraPrimaryAdmin === 'function' && isMedoraPrimaryAdmin());
     if (admin || customer?.is_manager_candidate === true) {
       fab.style.display = '';
