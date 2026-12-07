@@ -1,10 +1,10 @@
 /* MEDORA customer account and booking UI */
 .medora-account-area{position:relative;display:flex;align-items:center;min-width:0}
-.medora-account-login,.medora-account-box{border:1px solid var(--gold);border-radius:12px;background:linear-gradient(145deg,#19150e,#0c0c0c);color:var(--gold);font:inherit;font-weight:800;min-height:42px}
+.medora-account-login,.medora-account-box{position:relative;display:flex;align-items:center;gap:8px;padding:4px 8px 4px 12px;max-width:230px;border:1px solid var(--gold);border-radius:14px;background:linear-gradient(145deg,#19150e,#0c0c0c);color:var(--gold);min-height:42px}
 .medora-account-actions{display:flex;align-items:center;gap:6px}.medora-account-login,.medora-account-register{padding:9px 11px;cursor:pointer;white-space:nowrap}.medora-account-register{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font:inherit;font-weight:800;min-height:42px}
 .medora-account-box{position:relative;display:flex;align-items:center;gap:8px;padding:4px 5px 4px 12px;max-width:230px}
-.medora-account-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:165px;font-size:13px}
-.medora-account-toggle{width:30px;height:30px;border:0;border-radius:8px;background:#b99551;color:#17120a;font-size:20px;line-height:1;cursor:pointer}
+.medora-account-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:165px;font-size:13px;font-weight:800}
+.medora-account-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid #8e713e;border-radius:50%;background:#211b10;color:#e3bd74;cursor:pointer;transition:transform .28s ease,background .28s ease,box-shadow .28s ease}.medora-account-icon svg{width:17px;height:17px;fill:currentColor;transition:transform .28s ease}.medora-account-icon:hover{background:#3a2c17;box-shadow:0 0 12px #d5ad5b55}.medora-account-icon.is-open svg{transform:rotate(90deg)}
 .medora-account-pop{position:absolute;top:calc(100% + 9px);left:0;z-index:90;width:190px;padding:6px;border:1px solid var(--gold);border-radius:12px;background:#17140f;box-shadow:0 12px 30px #0009;animation:medoraPop .18s ease-out}
 .medora-account-pop button{width:100%;border:0;border-radius:8px;background:transparent;color:#f4e5c4;text-align:right;padding:10px;font:inherit;cursor:pointer}
 .medora-account-pop button:hover{background:#ffffff12}
@@ -110,3 +110,5 @@
 .medora-menu .medora-unread-badge{margin-right:7px;vertical-align:middle}
 
 .medora-personal-dashboard{display:grid;grid-template-columns:1fr;gap:12px}.medora-dashboard-welcome{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel2);margin-bottom:4px}.medora-dashboard-welcome b{color:var(--gold);font-size:18px}.medora-dashboard-welcome p{margin:6px 0 0;color:var(--muted)}.medora-personal-dashboard .btn{width:100%;text-align:center}
+
+.medora-account-pop{min-width:190px;transform-origin:top right;animation:medoraPop .2s ease-out}.medora-account-pop button{display:flex;align-items:center;gap:8px;justify-content:flex-start}@media(prefers-reduced-motion:reduce){.medora-account-icon,.medora-account-icon svg,.medora-account-pop{transition:none;animation:none}}

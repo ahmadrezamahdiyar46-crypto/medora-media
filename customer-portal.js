@@ -78,14 +78,28 @@
 
     if (!customer) {
       host.innerHTML = '<div class="medora-account-actions"><button type="button" class="medora-account-login" onclick="openCustomerAccess(\'login\')">ورود</button><button type="button" class="medora-account-register" onclick="openCustomerAccess(\'register\')">ثبت‌نام</button></div>';
+      updateCustomerPanelButton();
       return;
     }
 
     host.innerHTML = `
-      <div class="medora-account-box">
-        <span class="medora-account-name" aria-label="نام مشتری">${escText(customer.full_name)}</span>
-        <button type="button" class="medora-account-toggle" id="medoraLogoutButton" aria-label="خروج از حساب کاربری">خروج از حساب</button>
+      <div class="medora-account-box" id="medoraAccountBox">
+        <span class="medora-account-name">${escText(customer.full_name)}</span>
+        <button type="button" class="medora-account-icon" id="medoraAccountToggle" aria-label="گزینه‌های حساب کاربری" aria-expanded="false" title="گزینه‌های حساب کاربری">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm0 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm0 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/></svg>
+        </button>
+        <div class="medora-account-pop" id="medoraAccountPop" hidden>
+          <button type="button" id="medoraLogoutButton"><span>↪</span> خروج از حساب کاربری</button>
+        </div>
       </div>`;
+
+    const toggle = $('medoraAccountToggle');
+    const pop = $('medoraAccountPop');
+    toggle.addEventListener('click', () => {
+      pop.hidden = !pop.hidden;
+      toggle.classList.toggle('is-open', !pop.hidden);
+      toggle.setAttribute('aria-expanded', String(!pop.hidden));
+    });
 
     $('medoraLogoutButton').addEventListener('click', async () => {
       try { if (customer?.session_token) await supabaseClient.rpc('medora_customer_logout_secure',{p_session_token:customer.session_token}); } catch {}
@@ -101,7 +115,7 @@
   function updateCustomerPanelButton() {
     const fab = document.querySelector('.admin-fab');
     if (!fab) return;
-    const admin = typeof isMedoraPrimaryAdmin === 'function' && isMedoraPrimaryAdmin();
+    const admin = !!(typeof currentUser !== 'undefined' && currentUser?.id && typeof isMedoraPrimaryAdmin === 'function' && isMedoraPrimaryAdmin());
     if (customer) {
       fab.style.display = '';
       fab.textContent = 'پنل شخصی';
@@ -132,6 +146,30 @@
       if (action === 'messages') openCustomerMessages();
       if (action === 'cart') { closeCustomerModal(); window.openCart(); }
     }));
+  }
+
+  function accessForm(mode = 'register') {
+    const isRegister = mode === 'register';
+    return `
+      <div class="medora-auth-intro">
+        <span class="eyebrow">MEDORA CUSTOMER</span>
+        <h3>${isRegister ? 'ساخت حساب کاربری' : 'ورود به حساب کاربری'}</h3>
+        <p>${isRegister ? 'اطلاعات خود را وارد کنید تا سفارش‌ها و رزروها در حساب شما ثبت شود.' : 'برای ورود، نام و نام خانوادگی و کد ملی ثبت‌شده را وارد کنید.'}</p>
+      </div>
+      <form id="medoraCustomerForm" class="medora-customer-form" data-mode="${mode}" novalidate>
+        ${isRegister ? `
+          <label for="mcFullName">نام و نام خانوادگی</label><input id="mcFullName" maxlength="100" autocomplete="name" required>
+          <label for="mcPhone">شماره تلفن</label><input id="mcPhone" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="مثلاً 09123456789" required>
+          <label for="mcNationalId">کد ملی</label><input id="mcNationalId" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="۱۰ رقم کد ملی" required>
+          <label for="mcCity">شهر محل سکونت</label><input id="mcCity" maxlength="60" autocomplete="address-level2" placeholder="مثلاً شیراز" required>
+        ` : `
+          <label for="mcFullName">نام و نام خانوادگی</label><input id="mcFullName" maxlength="100" autocomplete="name" required>
+          <label for="mcNationalId">کد ملی</label><input id="mcNationalId" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="۱۰ رقم کد ملی" required>
+        `}
+        <button class="btn btn-gold medora-auth-submit" type="submit">${isRegister ? 'ثبت‌نام و ادامه' : 'ورود به حساب'}</button>
+        <button class="medora-auth-switch" type="button" id="medoraAuthSwitch">${isRegister ? 'قبلاً ثبت‌نام کرده‌ام؛ ورود' : 'حساب ندارم؛ ثبت‌نام'}</button>
+        <p class="medora-auth-error" id="medoraAuthError" aria-live="polite"></p>
+      </form>`;
   }
 
   function bindDigitInput(el, max) {
@@ -1086,6 +1124,7 @@ async function loadAdminCustomers() {
       const wrapped = async function () {
         await oldLogout();
         updateCustomerAdminVisibility();
+        updateCustomerPanelButton();
       };
 
       wrapped.__medoraCustomerWrapped = true;
@@ -1112,6 +1151,7 @@ async function loadAdminCustomers() {
 
   renderAccount();
   bindAdminPanels();
+  updateCustomerPanelButton();
   updateNotificationBadge();
 
   if (typeof supabaseClient !== 'undefined' && supabaseClient?.auth?.onAuthStateChange) {
