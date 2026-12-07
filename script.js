@@ -466,3 +466,30 @@ window.addEventListener('popstate',()=>{
   if($('detailView') && $('detailView').style.display==='block')showHome(true);
 });
 document.addEventListener('DOMContentLoaded',applyAnimationSettings);
+
+
+/* MEDORA global button ripple: one short-lived wave per actual tap */
+(function initMedoraButtonRipple(){
+ if(window.__medoraRippleReady)return;
+ window.__medoraRippleReady=true;
+ const selector='button,.btn,[role="button"],.admin-fab,.menu-btn';
+ function wave(target,x,y){
+  const button=target.closest(selector);
+  if(!button||button.disabled||button.getAttribute('aria-disabled')==='true')return;
+  const rect=button.getBoundingClientRect();
+  const span=document.createElement('span');
+  span.className='medora-ripple';
+  span.style.setProperty('--ripple-x',(x-rect.left)+'px');
+  span.style.setProperty('--ripple-y',(y-rect.top)+'px');
+  button.appendChild(span);
+  span.addEventListener('animationend',()=>span.remove(),{once:true});
+  setTimeout(()=>span.remove(),850);
+ }
+ document.addEventListener('pointerdown',event=>wave(event.target,event.clientX,event.clientY),{passive:true,capture:true});
+ document.addEventListener('click',event=>{
+  if(event.detail===0){
+   const button=event.target.closest?.(selector);
+   if(button){const rect=button.getBoundingClientRect();wave(button,rect.left+rect.width/2,rect.top+rect.height/2)}
+  }
+ },true);
+})();
