@@ -370,10 +370,11 @@ function initScrollReveal(){
     entries.forEach(entry=>{
       if(entry.isIntersecting){
         entry.target.classList.add('medora-visible');
-        window.medoraRevealObserver.unobserve(entry.target);
+      }else{
+        entry.target.classList.remove('medora-visible');
       }
     });
-  },{threshold:.08,rootMargin:'0px 0px 80px 0px'});
+  },{threshold:.10,rootMargin:'0px 0px -4% 0px'});
   targets.forEach(el=>{
     el.classList.add('medora-reveal');
     window.medoraRevealObserver.observe(el);
