@@ -1121,3 +1121,44 @@ header{
     animation:none!important;
   }
 }
+
+
+/* Final mobile gallery correction: equal cards with gentle in-place floating */
+@media(max-width:560px){
+  .portfolio-strip{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    column-gap:18px!important;
+    row-gap:22px!important;
+    padding-inline:4px!important;
+    align-items:stretch;
+  }
+  .portfolio-strip>.work-tile,
+  .portfolio-strip>.work-tile:nth-child(3){
+    width:auto!important;
+    min-width:0;
+    min-height:225px;
+    aspect-ratio:3/4;
+    justify-self:stretch;
+  }
+  .portfolio-strip>.work-tile:nth-child(3){
+    grid-column:1/-1;
+    width:calc((100% - 18px)/2)!important;
+    justify-self:center;
+  }
+}
+.work-tile{
+  animation-name:medoraFrameBreath,medoraCardDrift!important;
+  animation-duration:16s,10s!important;
+  animation-timing-function:ease-in-out,ease-in-out!important;
+  animation-iteration-count:infinite,infinite!important;
+  animation-direction:alternate,alternate!important;
+}
+@keyframes medoraCardDrift{
+  0%,100%{translate:0 0}
+  25%{translate:2px -4px}
+  50%{translate:-2px -6px}
+  75%{translate:-3px 3px}
+}
+@media(prefers-reduced-motion:reduce){
+  .work-tile{translate:none!important}
+}
