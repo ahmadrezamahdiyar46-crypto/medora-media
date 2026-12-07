@@ -1017,3 +1017,55 @@ header{
   .hero:before,.work-tile:after,.work-tile img,.work-tile video{animation:none!important}
   .medora-reveal{transition:none!important}
 }
+
+
+/* MEDORA scroll storytelling: reveal softly every time sections re-enter view */
+.medora-reveal{
+  opacity:0;
+  transform:translate3d(0,22px,0);
+  transition:opacity .62s cubic-bezier(.2,.7,.2,1),transform .62s cubic-bezier(.2,.7,.2,1);
+}
+.medora-reveal.medora-visible{
+  opacity:1;
+  transform:translate3d(0,0,0);
+}
+.work-tile.medora-reveal{
+  transition:opacity .68s ease,transform .68s cubic-bezier(.2,.7,.2,1),border-color .4s,box-shadow .4s;
+}
+.portfolio-strip{
+  column-gap:clamp(10px,1.8vw,18px)!important;
+  row-gap:clamp(12px,2.2vw,20px)!important;
+}
+.work-tile{
+  background:
+    radial-gradient(ellipse at 50% 42%,#c6a65b24 0,transparent 48%),
+    linear-gradient(145deg,#173b32,#111b19 54%,#17130d)!important;
+  background-size:150% 150%,100% 100%!important;
+  animation:medoraFrameBreath 16s ease-in-out infinite alternate;
+}
+.work-tile:nth-child(2n){animation-delay:-6s}
+.work-tile:nth-child(3n){animation-delay:-11s}
+@keyframes medoraFrameBreath{
+  0%{background-position:0% 40%,center}
+  100%{background-position:100% 60%,center}
+}
+.work-tile img,.work-tile video{
+  animation-duration:18s!important;
+  animation-timing-function:ease-in-out!important;
+  animation-iteration-count:infinite!important;
+  animation-direction:alternate!important;
+}
+@media(max-width:560px){
+  .portfolio-strip{
+    column-gap:10px!important;
+    row-gap:14px!important;
+    padding-inline:2px;
+  }
+  .work-tile{min-width:0}
+  .medora-reveal{transform:translate3d(0,16px,0)}
+  .work-tile.medora-reveal{transition-duration:.55s}
+}
+@media(prefers-reduced-motion:reduce){
+  .work-tile{animation:none!important}
+  .medora-reveal,.work-tile.medora-reveal{opacity:1!important;transform:none!important;transition:none!important}
+}
