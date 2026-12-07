@@ -63,7 +63,7 @@ $('serviceGrid').innerHTML=services.filter(s=>s.active!==false).map(s=>`<article
 }
 function renderWorks(){
 const shown=works.slice(0,6);
-$('portfolioStrip').innerHTML=shown.length?shown.map(w=>`<div class="work-tile">${w.type==='video'?`<video src="${esc(w.image)}" controls playsinline></video>`:(w.image?`<img src="${esc(w.image)}" alt="${esc(w.title)}" loading="lazy" decoding="async" fetchpriority="low">`:'')}<b>${esc(w.title)}</b></div>`).join(''):'<div class="work-tile"><b>نمونه‌کارهای مدورا</b></div><div class="work-tile"><b>عکاسی و تصویرسازی</b></div><div class="work-tile"><b>فیلم‌برداری و تولید محتوا</b></div>';
+$('portfolioStrip').innerHTML=shown.length?shown.map(w=>`<div class="work-tile">${w.type==='video'?`<video src="${esc(w.image)}" controls playsinline preload="none"></video>`:(w.image?`<img src="${esc(w.image)}" alt="${esc(w.title)}" loading="lazy" decoding="async" fetchpriority="low">`:'')}<b>${esc(w.title)}</b></div>`).join(''):'<div class="work-tile"><b>نمونه‌کارهای مدورا</b></div><div class="work-tile"><b>عکاسی و تصویرسازی</b></div><div class="work-tile"><b>فیلم‌برداری و تولید محتوا</b></div>';
 initScrollReveal();
 }
 async function openService(id){
@@ -71,7 +71,7 @@ const s=services.find(x=>x.id===id);if(!s)return;
 if(location.hash !== '#service-'+encodeURIComponent(id))history.pushState({medoraService:id},'', '#service-'+encodeURIComponent(id));
 const related=works.filter(w=>w.service===id);
 const prices=s.packages?.length?s.packages.map(p=>`<div class="price-item"><span>${esc(p.name)}</span><b>${Number(p.price).toLocaleString('fa-IR')} تومان</b></div>`).join(''):`<div class="price-item"><span>تعرفه این خدمت</span><b>${Number(s.price)>0?Number(s.price).toLocaleString('fa-IR')+' تومان':'برای دریافت قیمت تماس بگیرید'}</b></div>`;
-const samples=related.map(w=>`<div class="sample">${w.type==='video'?`<video src="${esc(w.image)}" controls playsinline></video>`:(w.image?`<img src="${esc(w.image)}" alt="${esc(w.title)}" loading="lazy" decoding="async" fetchpriority="low">`:'')}<span><b>${esc(w.title)}</b><br>${esc(w.desc||'')}</span></div>`).join('');
+const samples=related.map(w=>`<div class="sample">${w.type==='video'?`<video src="${esc(w.image)}" controls playsinline preload="none"></video>`:(w.image?`<img src="${esc(w.image)}" alt="${esc(w.title)}" loading="lazy" decoding="async" fetchpriority="low">`:'')}<span><b>${esc(w.title)}</b><br>${esc(w.desc||'')}</span></div>`).join('');
 $('detailContent').innerHTML=`<div class="detail-hero"><div><div class="eyebrow">خدمات تخصصی مدورا</div><h1>${esc(s.name)}</h1><p>${esc(s.detail||s.desc)}</p><a class="btn btn-gold" href="${esc(site.whatsapp)}" target="_blank" rel="noopener">درخواست مشاوره و سفارش</a></div><div class="detail-symbol">${esc(s.icon)}</div></div><div class="detail-content"><div class="detail-box"><h3>ویژگی‌ها و جزئیات خدمت</h3><ul>${(s.features||[]).map(f=>`<li>${esc(f)}</li>`).join('')}</ul></div><div class="detail-box"><h3>تعرفه و پکیج‌ها</h3><div class="price-list">${prices}</div><p class="tiny">قیمت نهایی با توجه به جزئیات پروژه و هماهنگی با مجموعه تأیید می‌شود.</p></div></div><div class="detail-box" style="margin-top:20px"><h3>نمونه‌کارهای این بخش</h3><div class="sample-grid">${samples||'<div class="tiny">نمونه‌کارهای این بخش هنوز بارگذاری نشده‌اند.</div>'}</div></div>`;
 $('homeView').style.display='none';$('detailView').style.display='block';window.scrollTo({top:0,behavior:'smooth'});
 }
