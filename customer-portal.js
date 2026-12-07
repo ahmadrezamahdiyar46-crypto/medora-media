@@ -16,6 +16,8 @@
   let selectedBookingDate = '';
   let selectedBookingSlot = '';
   let reservedSlots = new Map();
+  let calendarLoading = false;
+  let lastCalendarLoadedAt = 0;
 
   const SLOT_LABELS = {
     morning: 'صبح الی ظهر',
@@ -540,8 +542,9 @@
   }
     async function loadCalendar() {
     const host = $('medoraBookingCalendar');
-    if (!host) return;
+    if (!host || calendarLoading || Date.now() - lastCalendarLoadedAt < 2500) return;
 
+    calendarLoading = true;
     const start = tehranDateKey(1);
     host.innerHTML = '<p class="medora-calendar-loading">در حال دریافت تاریخ‌ها و ساعت‌های رزروشده…</p>';
 
@@ -575,6 +578,10 @@
           تقویم در دسترس نیست: ${escText(error.message)}
           <br>اتصال تابع جدید رزرو را در Supabase بررسی کنید.
         </p>`;
+    }
+    finally {
+      calendarLoading = false;
+      lastCalendarLoadedAt = Date.now();
     }
   }
 
