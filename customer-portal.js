@@ -363,6 +363,7 @@
     const ann=$('medoraAnnouncementsTab'); if(ann)ann.style.display=(typeof isMedoraPrimaryAdmin==='function'&&isMedoraPrimaryAdmin())?'':'none';
   }
 
+  window.updateCustomerPanelButton = updateCustomerPanelButton;
   window.openCustomerDashboard = openCustomerDashboard;
   window.openCustomerProfile = openCustomerProfile;
   window.openCustomerAccess = openCustomerAccess;
