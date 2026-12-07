@@ -116,14 +116,14 @@
     const fab = document.querySelector('.admin-fab');
     if (!fab) return;
     const admin = !!(typeof currentUser !== 'undefined' && currentUser?.id && typeof isMedoraPrimaryAdmin === 'function' && isMedoraPrimaryAdmin());
-    if (customer) {
-      fab.style.display = '';
-      fab.textContent = 'پنل شخصی';
-      fab.onclick = openCustomerDashboard;
-    } else if (admin) {
+    if (admin) {
       fab.style.display = '';
       fab.textContent = '⚙ پنل مدیریت';
       fab.onclick = () => openAdmin();
+    } else if (customer) {
+      fab.style.display = '';
+      fab.textContent = 'پنل شخصی';
+      fab.onclick = openCustomerDashboard;
     } else {
       fab.style.display = 'none';
     }
