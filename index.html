@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090909">
 <title>مدورا | گروه رسانه‌ای مدورا</title>
-<link rel="stylesheet" href="style.css?v=menu-cleanup-20261207">
+<link rel="stylesheet" href="style.css?v=upload-ripple-20261207">
 <link rel="stylesheet" href="orders.css?v=customer-auth-fix-20261207">
 <link rel="stylesheet" href="customer-portal.css?v=customer-auth-fix-20261207">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
 <style>
 /* MEDORA compact dropdown menu */
 header { position: relative; }
@@ -120,7 +121,7 @@ header { position: relative; }
 <div class="field"><label>توضیحات کوتاه</label><textarea id="s_desc"></textarea></div><div class="field"><label>توضیحات کامل صفحه اختصاصی</label><textarea id="s_detail"></textarea></div><div class="field"><label>قیمت پایه (تومان)</label><input id="s_price" type="number" min="0"></div>
 <div class="field"><label>تعرفه‌های بیشتر (هر خط: نام پکیج | قیمت)</label><textarea id="s_packages" placeholder="پکیج پایه | ۲۵۰۰۰۰۰&#10;پکیج ویژه | ۴۵۰۰۰۰۰"></textarea></div><div class="field"><label>ویژگی‌ها (هر خط یک مورد)</label><textarea id="s_features" placeholder="تحویل فایل باکیفیت&#10;هماهنگی پیش از اجرا"></textarea></div>
 <button class="btn btn-gold" onclick="saveService()">ذخیره خدمت</button><div id="adminServiceList"></div></div>
-<div class="admin-panel" id="panel-works"><h3>افزودن نمونه‌کار</h3><div class="field"><label>عنوان نمونه‌کار</label><input id="w_title"></div><div class="field"><label>توضیحات</label><textarea id="w_desc"></textarea></div><div class="field"><label>انتخاب عکس یا فیلم از گالری</label><input id="w_file" type="file" accept="image/*,video/*"></div><div class="field"><label>یا لینک مستقیم فایل</label><input id="w_image" type="url" placeholder="https://..."></div><div class="field"><label>مرتبط با کدام خدمت؟</label><select id="w_service"></select></div><button class="btn btn-gold" onclick="saveWork()">بارگذاری و افزودن نمونه‌کار</button><div id="adminWorkList"></div></div>
+<div class="admin-panel" id="panel-works"><h3>افزودن نمونه‌کار</h3><div class="field"><label>عنوان نمونه‌کار</label><input id="w_title"></div><div class="field"><label>توضیحات</label><textarea id="w_desc"></textarea></div><div class="field"><label>انتخاب عکس یا فیلم از گالری</label><input id="w_file" type="file" accept="image/*,video/*"></div><div class="field"><label>یا لینک مستقیم فایل</label><input id="w_image" type="url" placeholder="https://..."></div><div class="field"><label>مرتبط با کدام خدمت؟</label><select id="w_service"></select></div><div id="w_upload_status" hidden aria-live="polite"><span id="w_upload_label"></span><div class="progress-track" hidden><div id="w_upload_bar"></div></div></div><button type="button" class="btn btn-gold" onclick="saveWork(event)">بارگذاری و افزودن نمونه‌کار</button><div id="adminWorkList"></div></div>
 <div class="admin-panel" id="panel-animations">
 <h3>مدیریت انیمیشن‌های سایت</h3>
 <p class="tiny">با این گزینه‌ها مدیر می‌تواند افکت‌های حرکتی سایت را برای همه بازدیدکنندگان کنترل کند.</p>
@@ -174,7 +175,7 @@ document.addEventListener('keydown', function(event) {
 });
 </script>
 <script src="config.js?v=customer-auth-fix-20261207"></script>
-<script src="script.js?v=scroll-gallery-motion-20261207"></script>
+<script src="script.js?v=upload-ripple-20261207"></script>
 <script src="orders.js?v=performance-pass-20261207"></script>
 <script src="customer-portal.js?v=performance-pass-20261207"></script>
 </body></html>
