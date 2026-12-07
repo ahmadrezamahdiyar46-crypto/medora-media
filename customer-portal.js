@@ -1006,10 +1006,15 @@ async function loadAdminCustomers() {
         <span>شهر: <b>${escText(c.city || '-')}</b></span>
         <span>تاریخ ثبت‌نام: <b>${new Date(c.created_at).toLocaleDateString('fa-IR')}</b></span>
       </div>
-      <button class="btn btn-line" type="button"
-        data-customer-chat="${escText(c.id)}">
-        مشاهده گفتگو / ارسال پیام
-      </button>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+        <button class="btn btn-line" type="button"
+          data-customer-chat="${escText(c.id)}">
+          مشاهده گفتگو / ارسال پیام
+        </button>
+        ${c.id === '9c29b5de-3c87-4adf-acb7-3c62a1d2393e'
+          ? '<button class="btn btn-line" type="button" disabled title="حساب دسترسی مدیریت قابل حذف نیست">حساب مدیریت</button>'
+          : `<button class="btn btn-line" style="border-color:#b94b4b;color:#e58b8b" type="button" data-customer-delete="${escText(c.id)}">حذف حساب</button>`}
+      </div>
 
       <div class="medora-admin-chat"
         id="medoraChat-${escText(c.id)}" hidden></div>
@@ -1027,6 +1032,23 @@ async function loadAdminCustomers() {
       chat.hidden = !chat.hidden;
 
       if (!chat.hidden) loadAdminChat(id, chat);
+    });
+  });
+
+  host.querySelectorAll('[data-customer-delete]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.customerDelete;
+      if (!confirm('این حساب مشتری برای همیشه حذف شود؟ نشست‌ها و گفت‌وگوهای او نیز حذف می‌شوند؛ سفارش‌های ثبت‌شده باقی می‌مانند.')) return;
+      btn.disabled = true;
+      btn.textContent = 'در حال حذف…';
+      const { error: deleteError } = await supabaseClient.rpc('medora_admin_delete_customer', { p_customer_id: id });
+      if (deleteError) {
+        alert('حذف حساب انجام نشد: ' + deleteError.message);
+        btn.disabled = false;
+        btn.textContent = 'حذف حساب';
+        return;
+      }
+      loadAdminCustomers();
     });
   });
 }
