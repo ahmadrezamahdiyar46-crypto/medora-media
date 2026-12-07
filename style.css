@@ -1198,3 +1198,32 @@ button:disabled,.btn:disabled{opacity:.62;cursor:wait;transform:none}
 #w_upload_bar{height:100%;width:0;background:linear-gradient(90deg,#9c783d,#f0d28b);border-radius:9px;transition:width .18s linear}
 @media(hover:hover){button:hover,.btn:hover,[role="button"]:hover{transform:translateY(-2px);filter:brightness(1.06)}}
 @media(prefers-reduced-motion:reduce){.medora-ripple{animation:none;display:none}button,.btn,[role="button"]{transition:none!important}}
+
+
+/* Keep the customer/admin quick panel pinned to the lower-left viewport */
+.admin-fab{
+  position:fixed!important;
+  left:max(14px,env(safe-area-inset-left))!important;
+  bottom:max(14px,env(safe-area-inset-bottom))!important;
+  top:auto!important;
+  right:auto!important;
+  z-index:999!important;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:max-content;
+  max-width:calc(100vw - 28px);
+  white-space:nowrap;
+  transform:translateZ(0);
+}
+@media(max-width:560px){
+  .admin-fab{
+    position:fixed!important;
+    left:max(12px,env(safe-area-inset-left))!important;
+    bottom:max(14px,env(safe-area-inset-bottom))!important;
+    top:auto!important;
+    right:auto!important;
+    z-index:999!important;
+    max-width:calc(100vw - 24px);
+  }
+}
