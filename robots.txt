@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ahmadrezamahdiyar46-crypto.github.io/medora-media/sitemap.xml
