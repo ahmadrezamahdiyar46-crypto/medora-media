@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <title>Medora Media</title>
+<rect width="512" height="512" fill="#050505"/>
 <g fill="#D9B66B">
   <path d="M54 54 246 164v184L128 430V224L54 181Z"/>
   <path d="M458 54 266 164v184l118 82V224l74-43Z"/>
